@@ -1,0 +1,189 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-ink: #111111;
+    --color-paper: #FFFFFF;
+    --color-soft: #F2F2F2;
+    --color-page: #F8F8F6;
+    --color-muted: #6B6B6B;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #F8F8F6;
+    color: #111111;
+    min-height: 100vh;
+  }
+
+  button { font-family: inherit; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html { scroll-behavior: smooth; }
+  }
+
+  :focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+@layer utilities {
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* ── Wrapped Animations ──────────────────────────────────────────────────── */
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes scaleIn {
+  from { opacity: 0; transform: scale(0.88); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes countUp {
+  from { opacity: 0; transform: translateY(16px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes progressFill {
+  from { transform: scaleX(0); transform-origin: left; }
+  to   { transform: scaleX(1); transform-origin: left; }
+}
+@keyframes bounceIn {
+  0%   { opacity: 0; transform: scale(0.4); }
+  55%  { opacity: 1; transform: scale(1.06); }
+  75%  { transform: scale(0.96); }
+  100% { transform: scale(1); }
+}
+@keyframes pulseGlow {
+  0%,100% { opacity: 0.7; transform: scale(1); }
+  50%     { opacity: 1;   transform: scale(1.04); }
+}
+@keyframes driftBlob {
+  0%,100% { transform: translate(0, 0) scale(1); }
+  33%     { transform: translate(12px, -18px) scale(1.05); }
+  66%     { transform: translate(-8px, 10px) scale(0.97); }
+}
+@keyframes revealRow {
+  from { opacity: 0; transform: translateX(-20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(40px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.anim-fade-up    { animation: fadeUp    .6s cubic-bezier(.16,1,.3,1) both; }
+.anim-fade-in    { animation: fadeIn    .5s ease both; }
+.anim-scale-in   { animation: scaleIn   .55s cubic-bezier(.16,1,.3,1) both; }
+.anim-count-up   { animation: countUp   .5s cubic-bezier(.16,1,.3,1) both; }
+.anim-bounce-in  { animation: bounceIn  .75s cubic-bezier(.17,.67,.47,1.5) both; }
+.anim-progress   { animation: progressFill 1.2s cubic-bezier(.16,1,.3,1) .3s both; }
+.anim-reveal-row { animation: revealRow .5s cubic-bezier(.16,1,.3,1) both; }
+.anim-slide-up   { animation: slideUp   .6s cubic-bezier(.16,1,.3,1) both; }
+
+.delay-50  { animation-delay:  50ms; }
+.delay-100 { animation-delay: 100ms; }
+.delay-150 { animation-delay: 150ms; }
+.delay-200 { animation-delay: 200ms; }
+.delay-250 { animation-delay: 250ms; }
+.delay-300 { animation-delay: 300ms; }
+.delay-400 { animation-delay: 400ms; }
+.delay-500 { animation-delay: 500ms; }
+.delay-600 { animation-delay: 600ms; }
+.delay-700 { animation-delay: 700ms; }
+.delay-800 { animation-delay: 800ms; }
+
+/* Drifting blobs — intentional marker line, do not remove */
+.drift   { animation: driftBlob  8s ease-in-out infinite; }
+.drift-2 { animation: driftBlob 11s ease-in-out infinite reverse; }
+.drift-3 { animation: driftBlob 14s ease-in-out infinite 2s; }
+.pulse-glow { animation: pulseGlow 3s ease-in-out infinite; }
+
+/* ── Wrapped: book page-flip ────────────────────────────────────────────── */
+
+.book-scene { perspective: 2400px; }
+
+/* A full-screen sheet that sweeps from right to left around its left edge,
+   like turning a page. Past 90° the backface hides it, revealing the next slide. */
+.book-page {
+  position: absolute; inset: 0; z-index: 30;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform;
+  pointer-events: none;
+  animation: pageFlipLeft .82s cubic-bezier(.45,.05,.35,1) both;
+}
+.book-page.reverse { animation-name: pageFlipRight; }
+@keyframes pageFlipLeft {
+  0%   { transform: rotateY(0deg); }
+  100% { transform: rotateY(-172deg); }
+}
+@keyframes pageFlipRight {
+  0%   { transform: rotateY(-172deg); }
+  100% { transform: rotateY(0deg); }
+}
+
+/* Closed-book cover used on the intro screen */
+.book3d { perspective: 1200px; }
+.book-pages-edge {
+  background: repeating-linear-gradient(90deg, #ffffff 0 2px, #d9d5cb 2px 3px);
+}
+
+/* ── Wrapped: Ranking slide — open book + floating covers ─────────────────── */
+
+/* Scene enters: zooms in from small */
+@keyframes bookZoomIn {
+  0%   { opacity: 0; transform: scale(0.18) translateY(60px); }
+  60%  { opacity: 1; }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Floating covers: rise straight up, then bob vertically — NO rotation */
+@keyframes floatRise {
+  0%   { opacity: 0; transform: translateY(40px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes floatBob {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-10px); }
+}
+
+/* Book scene wrapper */
+.rank-book-scene {
+  animation: bookZoomIn 1.1s cubic-bezier(.16, 1, .3, 1) .05s both;
+}
+
+/* ── Floating cover cards — no tilt ──────────────────────────── */
+.rank-float-cover {
+  animation:
+    floatRise .7s cubic-bezier(.16,1,.3,1) var(--float-delay, .9s) both,
+    floatBob 3.6s ease-in-out var(--float-bob-start, 1.6s) infinite;
+}
+
+.rank-float-cover:nth-child(1) { --float-delay: .88s;  --float-bob-start: 1.58s; }
+.rank-float-cover:nth-child(2) { --float-delay: .95s;  --float-bob-start: 1.65s; }
+.rank-float-cover:nth-child(3) { --float-delay: 1.02s; --float-bob-start: 1.72s; }
+.rank-float-cover:nth-child(4) { --float-delay: 1.08s; --float-bob-start: 1.78s; }
+.rank-float-cover:nth-child(5) { --float-delay: 1.14s; --float-bob-start: 1.84s; }

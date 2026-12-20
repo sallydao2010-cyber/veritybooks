@@ -1,0 +1,3144 @@
+﻿// ========== C:\Users\Sammy\Downloads\yass\src\components\AuthModal.tsx ==========
+import React, { useEffect, useRef, useState } from 'react';
+import { useAuth } from '../store/AuthContext';
+import { useModal } from '../store/ModalContext';
+import { useShelf } from '../store/ShelfContext';
+
+export default function AuthModal() {
+  const { modal, pendingAction, openLogin, openRegister, closeModal } = useModal();
+  const { login, register, loginDemo } = useAuth();
+  const { refresh: refreshShelf } = useShelf();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [nameError, setNameError] = useState('');
+  const firstRef = useRef<HTMLInputElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (modal) {
+      setError('');
+      setEmailError('');
+      setPasswordError('');
+      setNameError('');
+      setEmail('');
+      setPassword('');
+      setName('');
+      setTimeout(() => firstRef.current?.focus(), 50);
+    }
+  }, [modal]);
+
+  // Keyboard trap & Esc
+  useEffect(() => {
+    if (!modal) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeModal();
+    };
+    document.addEventListener('keydown', handleKey);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', handleKey);
+      document.body.style.overflow = '';
+    };
+  }, [modal, closeModal]);
+
+  if (!modal) return null;
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    const result = login(email, password);
+    if (!result.ok) {
+      setError(result.error ?? 'ÄÃ£ cÃ³ lá»—i xáº£y ra.');
+      return;
+    }
+    refreshShelf();
+    if (pendingAction) pendingAction();
+    closeModal();
+  };
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    setNameError('');
+    setEmailError('');
+    setPasswordError('');
+    const result = register(name, email, password);
+    if (!result.ok) {
+      const msg = result.error ?? '';
+      if (msg.includes('tÃªn')) setNameError(msg);
+      else if (msg.includes('Email') || msg.includes('email')) setEmailError(msg);
+      else setPasswordError(msg);
+      return;
+    }
+    refreshShelf();
+    if (pendingAction) pendingAction();
+    closeModal();
+  };
+
+  const handleDemo = () => {
+    loginDemo();
+    refreshShelf();
+    if (pendingAction) pendingAction();
+    closeModal();
+  };
+
+  return (
+    <div
+      ref={overlayRef}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label={modal === 'login' ? 'ÄÄƒng nháº­p' : 'Tham gia miá»…n phÃ­'}
+      onClick={(e) => { if (e.target === overlayRef.current) closeModal(); }}
+    >
+      <div className="bg-paper w-full max-w-md rounded-2xl shadow-2xl p-8 relative">
+        {/* Close */}
+        <button
+          onClick={closeModal}
+          aria-label="ÄÃ³ng"
+          className="absolute top-4 right-4 w-8 h-8 flex items-center justify-center rounded-full hover:bg-soft transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink text-muted hover:text-ink"
+        >
+          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+
+        {modal === 'login' ? (
+          <>
+            <h2 className="text-2xl font-extrabold text-ink mb-1">ÄÄƒng nháº­p</h2>
+            <p className="text-muted text-sm mb-6">ChÃ o má»«ng báº¡n trá»Ÿ láº¡i Verity.</p>
+            <form onSubmit={handleLogin} noValidate className="flex flex-col gap-4">
+              <div>
+                <label htmlFor="login-email" className="block text-sm font-medium text-ink mb-1">Email</label>
+                <input
+                  ref={firstRef}
+                  id="login-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="email@example.com"
+                  className="w-full border border-soft rounded-xl px-4 py-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 transition"
+                />
+              </div>
+              <div>
+                <label htmlFor="login-password" className="block text-sm font-medium text-ink mb-1">Máº­t kháº©u</label>
+                <input
+                  id="login-password"
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="â€¢â€¢â€¢â€¢â€¢â€¢"
+                  className="w-full border border-soft rounded-xl px-4 py-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 transition"
+                />
+              </div>
+              {error && <p className="text-red-600 text-sm" role="alert">{error}</p>}
+              <button
+                type="submit"
+                className="w-full bg-ink text-white font-semibold rounded-pill py-3 hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink mt-1"
+              >
+                ÄÄƒng nháº­p
+              </button>
+            </form>
+            <div className="mt-4 pt-4 border-t border-soft flex flex-col gap-2">
+              <button
+                onClick={handleDemo}
+                className="w-full border border-soft rounded-pill py-2.5 text-sm font-medium text-ink hover:bg-soft transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                DÃ¹ng tÃ i khoáº£n demo (An Nguyá»…n)
+              </button>
+              <p className="text-center text-sm text-muted mt-1">
+                ChÆ°a cÃ³ tÃ i khoáº£n?{' '}
+                <button
+                  onClick={() => openRegister()}
+                  className="text-ink font-semibold hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+                >
+                  Tham gia miá»…n phÃ­
+                </button>
+              </p>
+            </div>
+          </>
+        ) : (
+          <>
+            <h2 className="text-2xl font-extrabold text-ink mb-1">Tham gia miá»…n phÃ­</h2>
+            <p className="text-muted text-sm mb-6">Táº¡o tÃ i khoáº£n Ä‘á»ƒ lÆ°u tá»§ sÃ¡ch vÃ  chia sáº» cáº£m nháº­n.</p>
+            <form onSubmit={handleRegister} noValidate className="flex flex-col gap-4">
+              <div>
+                <label htmlFor="reg-name" className="block text-sm font-medium text-ink mb-1">TÃªn hiá»ƒn thá»‹</label>
+                <input
+                  ref={firstRef}
+                  id="reg-name"
+                  type="text"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="TÃªn cá»§a báº¡n"
+                  className="w-full border border-soft rounded-xl px-4 py-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 transition"
+                />
+                {nameError && <p className="text-red-600 text-xs mt-1" role="alert">{nameError}</p>}
+              </div>
+              <div>
+                <label htmlFor="reg-email" className="block text-sm font-medium text-ink mb-1">Email</label>
+                <input
+                  id="reg-email"
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="email@example.com"
+                  className="w-full border border-soft rounded-xl px-4 py-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 transition"
+                />
+                {emailError && <p className="text-red-600 text-xs mt-1" role="alert">{emailError}</p>}
+              </div>
+              <div>
+                <label htmlFor="reg-password" className="block text-sm font-medium text-ink mb-1">Máº­t kháº©u</label>
+                <input
+                  id="reg-password"
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Ãt nháº¥t 6 kÃ½ tá»±"
+                  className="w-full border border-soft rounded-xl px-4 py-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 transition"
+                />
+                {passwordError && <p className="text-red-600 text-xs mt-1" role="alert">{passwordError}</p>}
+              </div>
+              <button
+                type="submit"
+                className="w-full bg-ink text-white font-semibold rounded-pill py-3 hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink mt-1"
+              >
+                Táº¡o tÃ i khoáº£n
+              </button>
+            </form>
+            <div className="mt-4 pt-4 border-t border-soft flex flex-col gap-2">
+              <button
+                onClick={handleDemo}
+                className="w-full border border-soft rounded-pill py-2.5 text-sm font-medium text-ink hover:bg-soft transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                DÃ¹ng tÃ i khoáº£n demo (An Nguyá»…n)
+              </button>
+              <p className="text-center text-sm text-muted mt-1">
+                ÄÃ£ cÃ³ tÃ i khoáº£n?{' '}
+                <button
+                  onClick={() => openLogin()}
+                  className="text-ink font-semibold hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+                >
+                  ÄÄƒng nháº­p
+                </button>
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\components\BookCard.tsx ==========
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Book } from '../data/types';
+import BookCover from './BookCover';
+import { useAuth } from '../store/AuthContext';
+import { useShelf } from '../store/ShelfContext';
+import { useModal } from '../store/ModalContext';
+
+interface BookCardProps {
+  book: Book;
+}
+
+export default function BookCard({ book }: BookCardProps) {
+  const { user } = useAuth();
+  const { getEntry, addToShelf, removeFromShelf } = useShelf();
+  const { openLogin } = useModal();
+  const navigate = useNavigate();
+  const entry = getEntry(book.id);
+
+  const handleBookmark = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!user) {
+      openLogin(() => addToShelf(book.id, 'want'));
+      return;
+    }
+    if (entry) {
+      removeFromShelf(book.id);
+    } else {
+      addToShelf(book.id, 'want');
+    }
+  };
+
+  const handleAuthorClick = (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    navigate(`/kham-pha?tacgia=${encodeURIComponent(book.author)}`);
+  };
+
+  return (
+    <div className="group relative flex flex-col">
+      {/* Cover */}
+      <Link to={`/sach/${book.id}`} className="relative block rounded-xl overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
+        <BookCover
+          title={book.title}
+          author={book.author}
+          gradient={book.gradient}
+          size="md"
+          className="w-full !h-52"
+        />
+        {/* Bookmark button */}
+        <button
+          onClick={handleBookmark}
+          aria-label={entry ? 'Bá» khá»i tá»§ sÃ¡ch' : 'LÆ°u vÃ o tá»§ sÃ¡ch'}
+          className="absolute top-2 right-2 w-9 h-9 rounded-full flex items-center justify-center bg-white/80 hover:bg-white transition-colors shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+        >
+          {entry ? (
+            <svg className="w-4 h-4 text-ink" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" />
+            </svg>
+          ) : (
+            <svg className="w-4 h-4 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" />
+            </svg>
+          )}
+        </button>
+      </Link>
+
+      {/* Info */}
+      <div className="mt-3 flex flex-col gap-0.5">
+        <Link
+          to={`/sach/${book.id}`}
+          className="font-semibold text-ink leading-snug hover:underline line-clamp-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+        >
+          {book.title}
+        </Link>
+        <button
+          onClick={handleAuthorClick}
+          className="text-muted text-xs text-left hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+        >
+          {book.author}
+        </button>
+        <p className="text-ink text-xs font-medium mt-0.5">
+          â˜… {book.baseRating.toFixed(1)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\components\BookCover.tsx ==========
+import React from 'react';
+import { Gradient } from '../data/types';
+
+const GRADIENTS: Record<Gradient, [string, string]> = {
+  amber: ['#E9B565', '#A34D2E'],
+  navy: ['#243750', '#111A26'],
+  sage: ['#BFC9AC', '#5E7565'],
+  peach: ['#EDB8A0', '#C98370'],
+};
+
+interface BookCoverProps {
+  title: string;
+  author?: string;
+  gradient: Gradient;
+  size?: 'sm' | 'md' | 'lg';
+  showAuthor?: boolean;
+  className?: string;
+}
+
+export default function BookCover({
+  title,
+  author,
+  gradient,
+  size = 'md',
+  showAuthor = false,
+  className = '',
+}: BookCoverProps) {
+  const [from, to] = GRADIENTS[gradient];
+
+  const sizeClasses = {
+    sm: 'w-24 h-32',
+    md: 'w-36 h-48',
+    lg: 'w-48 h-64',
+  };
+
+  return (
+    <div
+      className={`relative overflow-hidden rounded-lg flex-shrink-0 select-none ${sizeClasses[size]} ${className}`}
+      style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
+      aria-hidden="true"
+    >
+      {/* Spine line */}
+      <div
+        className="absolute left-3 top-0 bottom-0 w-px opacity-30"
+        style={{ background: 'rgba(255,255,255,0.6)' }}
+      />
+      {/* Corner circle decoration */}
+      <div
+        className="absolute -top-4 -right-4 w-16 h-16 rounded-full opacity-10 border border-white"
+      />
+
+      {/* Label */}
+      <p
+        className="absolute top-3 left-5 right-3 text-white opacity-70"
+        style={{ fontSize: '6px', letterSpacing: '0.12em', fontWeight: 700, textTransform: 'uppercase' }}
+      >
+        TÃ¡c pháº©m chá»n lá»c
+      </p>
+
+      {/* Title */}
+      <p
+        className="absolute top-8 left-5 right-3 text-white font-extrabold leading-tight uppercase"
+        style={{
+          fontSize: size === 'lg' ? '14px' : size === 'md' ? '11px' : '8px',
+          letterSpacing: '-0.01em',
+        }}
+      >
+        {title}
+      </p>
+
+      {/* Author â€“ only on large covers */}
+      {showAuthor && author && (
+        <p
+          className="absolute bottom-3 left-5 right-3 text-white uppercase opacity-80"
+          style={{ fontSize: '7px', letterSpacing: '0.1em', fontWeight: 600 }}
+        >
+          {author}
+        </p>
+      )}
+    </div>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\components\Footer.tsx ==========
+import React from 'react';
+import { Link } from 'react-router-dom';
+
+export default function Footer() {
+  return (
+    <footer className="bg-page border-t border-soft/80 mt-16">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div className="flex flex-col gap-2">
+            <Link to="/" className="flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded">
+              <div className="w-7 h-7 rounded-full bg-ink flex items-center justify-center">
+                <span className="text-white font-bold text-sm leading-none">v</span>
+              </div>
+              <span className="font-extrabold text-ink text-base tracking-tight">verity.</span>
+            </Link>
+            <p className="text-muted text-sm">Äá»c theo cÃ¡ch cá»§a báº¡n</p>
+          </div>
+
+          <nav className="flex flex-wrap gap-x-6 gap-y-2" aria-label="Äiá»u hÆ°á»›ng chÃ¢n trang">
+            <Link to="/" className="text-sm text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded">Trang chá»§</Link>
+            <Link to="/kham-pha" className="text-sm text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded">KhÃ¡m phÃ¡</Link>
+            <Link to="/goi-y" className="text-sm text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded">Gá»£i Ã½ cho báº¡n</Link>
+            <Link to="/tu-sach" className="text-sm text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded">Tá»§ sÃ¡ch</Link>
+          </nav>
+        </div>
+
+        <p className="text-muted text-xs mt-8 text-center sm:text-left">
+          Â© Verity â€“ Dá»± Ã¡n há»c táº­p lá»›p 11.2
+        </p>
+      </div>
+    </footer>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\components\Header.tsx ==========
+import React, { useState, useRef, useEffect } from 'react';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../store/AuthContext';
+import { useModal } from '../store/ModalContext';
+
+export default function Header() {
+  const { user, logout } = useAuth();
+  const { openLogin, openRegister } = useModal();
+  const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const avatarRef = useRef<HTMLDivElement>(null);
+
+  const initials = user
+    ? user.name
+        .split(' ')
+        .slice(-2)
+        .map((w) => w[0])
+        .join('')
+        .toUpperCase()
+    : '';
+
+  // Close avatar menu on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (avatarRef.current && !avatarRef.current.contains(e.target as Node)) {
+        setAvatarMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
+
+  const handleSearchIconClick = () => {
+    navigate('/kham-pha');
+  };
+
+  const navLinks = [
+    { to: '/', label: 'Trang chá»§', exact: true },
+    { to: '/kham-pha', label: 'KhÃ¡m phÃ¡', exact: false },
+    { to: '/goi-y', label: 'Gá»£i Ã½ cho báº¡n', exact: false },
+    { to: '/tu-sach', label: 'Tá»§ sÃ¡ch', exact: false },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-page border-b border-soft/80">
+      <nav className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        {/* Logo */}
+        <Link
+          to="/"
+          className="flex items-center gap-2 flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+          aria-label="Verity â€“ Trang chá»§"
+        >
+          <div className="w-8 h-8 rounded-full bg-ink flex items-center justify-center">
+            <span className="text-white font-bold text-base leading-none">v</span>
+          </div>
+          <span className="font-extrabold text-ink text-lg tracking-tight">verity.</span>
+        </Link>
+
+        {/* Desktop nav */}
+        <div className="hidden md:flex items-center gap-6">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.exact}
+              className={({ isActive }) =>
+                `text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded px-1 ${
+                  isActive
+                    ? 'text-ink font-bold border-b-2 border-ink pb-0.5'
+                    : 'text-muted hover:text-ink'
+                }`
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+        </div>
+
+        {/* Right actions */}
+        <div className="flex items-center gap-2">
+          {/* Search icon â€“ leads to /kham-pha */}
+          <button
+            onClick={handleSearchIconClick}
+            aria-label="TÃ¬m kiáº¿m sÃ¡ch"
+            className="hidden md:flex w-9 h-9 items-center justify-center rounded-full hover:bg-soft transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+          >
+            <svg className="w-4 h-4 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+          </button>
+
+          {user ? (
+            <div className="relative" ref={avatarRef}>
+              <button
+                onClick={() => setAvatarMenuOpen((v) => !v)}
+                aria-label="Menu tÃ i khoáº£n"
+                aria-expanded={avatarMenuOpen}
+                className="w-9 h-9 rounded-full bg-ink text-white font-bold text-sm flex items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                {initials}
+              </button>
+              {avatarMenuOpen && (
+                <div className="absolute right-0 top-11 w-44 bg-paper rounded-xl shadow-lg border border-soft/60 py-1 z-50">
+                  <Link
+                    to="/tu-sach"
+                    onClick={() => setAvatarMenuOpen(false)}
+                    className="block px-4 py-2 text-sm text-ink hover:bg-soft transition-colors"
+                  >
+                    Tá»§ sÃ¡ch
+                  </Link>
+                  <button
+                    onClick={() => { logout(); setAvatarMenuOpen(false); }}
+                    className="block w-full text-left px-4 py-2 text-sm text-ink hover:bg-soft transition-colors"
+                  >
+                    ÄÄƒng xuáº¥t
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              <button
+                onClick={() => openLogin()}
+                className="hidden md:block text-sm font-medium text-ink hover:text-muted transition-colors px-2 py-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+              >
+                ÄÄƒng nháº­p
+              </button>
+              <button
+                onClick={() => openRegister()}
+                className="bg-ink text-white text-sm font-semibold px-4 py-2 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink whitespace-nowrap"
+              >
+                <span className="hidden sm:inline">Tham gia miá»…n phÃ­</span>
+                <span className="sm:hidden">Tham gia</span>
+              </button>
+            </>
+          )}
+
+          {/* Mobile menu button */}
+          <button
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Má»Ÿ menu"
+            aria-expanded={mobileMenuOpen}
+            className="md:hidden w-10 h-10 flex items-center justify-center rounded-lg hover:bg-soft transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+          >
+            {mobileMenuOpen ? (
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <path d="M18 6L6 18M6 6l12 12" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                <path d="M3 12h18M3 6h18M3 18h18" />
+              </svg>
+            )}
+          </button>
+        </div>
+      </nav>
+
+      {/* Mobile menu dropdown */}
+      {mobileMenuOpen && (
+        <div className="md:hidden border-t border-soft/80 bg-page px-4 py-3 flex flex-col gap-1">
+          {navLinks.map((link) => (
+            <NavLink
+              key={link.to}
+              to={link.to}
+              end={link.exact}
+              onClick={() => setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive ? 'bg-ink text-white font-bold' : 'text-ink hover:bg-soft'
+                }`
+              }
+            >
+              {link.label}
+            </NavLink>
+          ))}
+          <div className="mt-2 pt-2 border-t border-soft/60 flex flex-col gap-1">
+            {!user ? (
+              <>
+                <button
+                  onClick={() => { openLogin(); setMobileMenuOpen(false); }}
+                  className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-soft rounded-lg text-left transition-colors"
+                >
+                  ÄÄƒng nháº­p
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => { logout(); setMobileMenuOpen(false); }}
+                className="px-3 py-2.5 text-sm font-medium text-ink hover:bg-soft rounded-lg text-left transition-colors"
+              >
+                ÄÄƒng xuáº¥t
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\components\StarRating.tsx ==========
+import React from 'react';
+
+interface StarRatingProps {
+  value: number;            // current value (can be float for display)
+  max?: number;
+  interactive?: boolean;
+  onChange?: (v: 1 | 2 | 3 | 4 | 5) => void;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+export default function StarRating({
+  value,
+  max = 5,
+  interactive = false,
+  onChange,
+  size = 'md',
+}: StarRatingProps) {
+  const sizePx = { sm: 16, md: 20, lg: 28 }[size];
+
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${value} trÃªn ${max} sao`}>
+      {Array.from({ length: max }, (_, i) => {
+        const filled = value >= i + 1;
+        return (
+          <button
+            key={i}
+            type="button"
+            disabled={!interactive}
+            onClick={() => onChange?.((i + 1) as 1 | 2 | 3 | 4 | 5)}
+            className={`transition-transform ${interactive ? 'cursor-pointer hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded' : 'cursor-default'}`}
+            aria-label={interactive ? `${i + 1} sao` : undefined}
+            style={{ fontSize: sizePx }}
+          >
+            <svg
+              width={sizePx}
+              height={sizePx}
+              viewBox="0 0 24 24"
+              fill={filled ? '#111111' : 'none'}
+              stroke="#111111"
+              strokeWidth={1.5}
+            >
+              <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+            </svg>
+          </button>
+        );
+      })}
+    </span>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\data\books.ts ==========
+import { Book } from './types';
+
+export const BOOKS: Book[] = [
+  {
+    id: "cay-cam-ngot-cua-toi",
+    title: "CÃ¢y cam ngá»t cá»§a tÃ´i",
+    author: "JosÃ© Mauro de Vasconcelos",
+    genres: ["VÄƒn há»c"],
+    subtype: "Tiá»ƒu thuyáº¿t",
+    pages: 224,
+    description:
+      "CÃ¢u chuyá»‡n vá» tuá»•i thÆ¡ cá»§a cáº­u bÃ© ZezÃ© thÃ´ng minh, tinh nghá»‹ch nhÆ°ng thiáº¿u thá»‘n tÃ¬nh thÆ°Æ¡ng. Giá»¯a nhá»¯ng ngÃ y thÃ¡ng kháº¯c nghiá»‡t, má»™t cÃ¢y cam nhá» trá»Ÿ thÃ nh ngÆ°á»i báº¡n Ä‘á»ƒ em gá»­i gáº¯m má»i tÃ¢m tÆ°, Æ°á»›c mÆ¡ vÃ  cáº£ nhá»¯ng tá»•n thÆ°Æ¡ng khÃ³ nÃ³i thÃ nh lá»i. Cuá»‘n sÃ¡ch nhÆ° má»™t bá»©c thÆ° gá»­i Ä‘áº¿n trÃ¡i tim cá»§a má»—i ngÆ°á»i Ä‘á»c â€“ ráº±ng tuá»•i thÆ¡, dÃ¹ kháº¯c nghiá»‡t Ä‘áº¿n Ä‘Ã¢u, váº«n cÃ³ nhá»¯ng khoáº£nh kháº¯c Ä‘áº¹p Ä‘áº½ Ä‘Ã¡ng trÃ¢n trá»ng.",
+    gradient: "amber",
+    popularity: 98,
+    trending: true,
+    baseRating: 4.8,
+    baseRatingCount: 1284,
+    baseReviewCount: 326,
+    moodTags: ["nháº¹ nhÃ ng", "chá»¯a lÃ nh", "sÃ¢u sáº¯c", "suy ngáº«m"],
+    quotes: [
+      "ÄÃ´i khi ta cáº§n má»™t ngÆ°á»i báº¡n nhá» Ä‘á»ƒ láº¯ng nghe nhá»¯ng Ä‘iá»u ta khÃ´ng thá»ƒ nÃ³i vá»›i ai.",
+      "Má»—i váº¿t thÆ°Æ¡ng Ä‘á»u cÃ³ thá»ƒ trá»Ÿ thÃ nh sá»©c máº¡nh náº¿u ta biáº¿t cÃ¡ch vÆ°á»£t qua.",
+      "Tuá»•i thÆ¡ khÃ´ng bao giá» máº¥t Ä‘i, nÃ³ chá»‰ ngá»§ yÃªn trong kÃ½ á»©c ta mÃ  thÃ´i.",
+    ],
+  },
+  {
+    id: "nhung-nguoi-khon-kho",
+    title: "Nhá»¯ng ngÆ°á»i khá»‘n khá»•",
+    author: "Victor Hugo",
+    genres: ["Kinh Ä‘iá»ƒn"],
+    subtype: "Tiá»ƒu thuyáº¿t",
+    pages: 1488,
+    description:
+      "Bá»™ tiá»ƒu thuyáº¿t Ä‘á»“ sá»™ cá»§a Victor Hugo kháº¯c há»a sá»‘ pháº­n cá»§a nhá»¯ng con ngÆ°á»i báº§n cÃ¹ng trong xÃ£ há»™i PhÃ¡p tháº¿ ká»· 19. Tá»« Jean Valjean â€“ káº» tÃ¹ khá»• sai vÆ°Æ¡n lÃªn lÃ m ngÆ°á»i lÆ°Æ¡ng thiá»‡n â€“ Ä‘áº¿n Fantine, Cosette vÃ  Marius, tÃ¡c pháº©m lÃ  báº£n tá»¥ng ca vá» lÃ²ng nhÃ¢n Ã¡i, cÃ´ng lÃ½ vÃ  sá»± cá»©u rá»—i tÃ¢m há»“n con ngÆ°á»i. Má»™t kiá»‡t tÃ¡c vÄƒn há»c nhÃ¢n loáº¡i khÃ´ng thá»ƒ bá» qua.",
+    gradient: "navy",
+    popularity: 95,
+    trending: true,
+    baseRating: 4.9,
+    baseRatingCount: 3842,
+    baseReviewCount: 892,
+    moodTags: ["sÃ¢u sáº¯c", "suy ngáº«m", "ká»‹ch tÃ­nh", "báº¥t ngá»"],
+    quotes: [
+      "YÃªu thÆ°Æ¡ng ai Ä‘Ã³ lÃ  nhÃ¬n tháº¥y khuÃ´n máº·t ThÆ°á»£ng Äáº¿.",
+      "KhÃ´ng cÃ³ gÃ¬ máº¡nh máº½ hÆ¡n má»™t Ã½ tÆ°á»Ÿng Ä‘Ã£ Ä‘áº¿n Ä‘Ãºng thá»i Ä‘iá»ƒm cá»§a nÃ³.",
+      "CÃ¡i Ä‘áº¹p nháº¥t lÃ  trÃ¡i tim biáº¿t yÃªu thÆ°Æ¡ng giá»¯a bÃ³ng tá»‘i.",
+    ],
+  },
+  {
+    id: "rung-na-uy",
+    title: "Rá»«ng Na Uy",
+    author: "Haruki Murakami",
+    genres: ["VÄƒn há»c", "LÃ£ng máº¡n"],
+    subtype: "Tiá»ƒu thuyáº¿t",
+    pages: 372,
+    description:
+      "Má»™t cÃ¢u chuyá»‡n trÆ°á»Ÿng thÃ nh Ä‘áº«m buá»“n vÃ  thÆ¡ má»™ng cá»§a Murakami, xoay quanh Toru Watanabe vÃ  nhá»¯ng ngÆ°á»i phá»¥ ná»¯ trong cuá»™c Ä‘á»i anh. Giá»¯a Tokyo nhá»¯ng nÄƒm 1960 Ä‘áº§y biáº¿n Ä‘á»™ng, tÃ¬nh yÃªu, máº¥t mÃ¡t vÃ  cÃ´ Ä‘Æ¡n Ä‘an xen nhau táº¡o nÃªn má»™t tÃ¡c pháº©m khÃ´ng thá»ƒ quÃªn. Cuá»‘n sÃ¡ch lÃ  hÃ nh trÃ¬nh tÃ¬m láº¡i báº£n thÃ¢n qua nhá»¯ng váº¿t thÆ°Æ¡ng thá»i tráº».",
+    gradient: "sage",
+    popularity: 92,
+    trending: true,
+    baseRating: 4.6,
+    baseRatingCount: 2156,
+    baseReviewCount: 518,
+    moodTags: ["lÃ£ng máº¡n", "áº¥m Ã¡p", "sÃ¢u sáº¯c", "suy ngáº«m"],
+    quotes: [
+      "CÃ¡i cháº¿t khÃ´ng pháº£i lÃ  Ä‘á»‘i láº­p cá»§a cuá»™c sá»‘ng mÃ  lÃ  má»™t pháº§n cá»§a nÃ³.",
+      "ÄÃ´i khi tÃ´i cáº£m tháº¥y mÃ¬nh nhÆ° Ä‘ang sá»‘ng trong má»™t bong bÃ³ng, ngoÃ i kia lÃ  tháº¿ giá»›i nhÆ°ng tÃ´i khÃ´ng cháº¡m Ä‘Æ°á»£c vÃ o.",
+      "Náº¿u báº¡n chá»‰ Ä‘á»c nhá»¯ng cuá»‘n sÃ¡ch mÃ  má»i ngÆ°á»i Ä‘á»u Ä‘á»c, báº¡n chá»‰ cÃ³ thá»ƒ nghÄ© nhá»¯ng gÃ¬ má»i ngÆ°á»i Ä‘ang nghÄ©.",
+    ],
+  },
+  {
+    id: "buoc-cham-lai-giua-the-gian-voi-va",
+    title: "BÆ°á»›c cháº­m láº¡i giá»¯a tháº¿ gian vá»™i vÃ£",
+    author: "Haemin Sunim",
+    genres: ["TÃ¢m lÃ½"],
+    subtype: "SÃ¡ch ká»¹ nÄƒng sá»‘ng",
+    pages: 288,
+    description:
+      "Haemin Sunim â€“ vá»‹ thiá»n sÆ° ngÆ°á»i HÃ n Quá»‘c â€“ Ä‘Ã£ gom nháº·t nhá»¯ng khoáº£nh kháº¯c bÃ¬nh yÃªn vÃ  chia sáº» qua nhá»¯ng trang viáº¿t giáº£n dá»‹ nhÆ°ng Ä‘áº§y sá»©c máº¡nh. Cuá»‘n sÃ¡ch nháº¯c nhá»Ÿ chÃºng ta ráº±ng trong cuá»™c sá»‘ng há»‘i háº£, Ä‘iá»u quan trá»ng nháº¥t lÃ  dá»«ng láº¡i, láº¯ng nghe báº£n thÃ¢n vÃ  trÃ¢n trá»ng nhá»¯ng Ä‘iá»u nhá» bÃ©. Má»™t ngÆ°á»i báº¡n Ä‘á»“ng hÃ nh hoÃ n háº£o cho nhá»¯ng ngÃ y báº­n rá»™n.",
+    gradient: "peach",
+    popularity: 89,
+    trending: true,
+    baseRating: 4.5,
+    baseRatingCount: 1876,
+    baseReviewCount: 445,
+    moodTags: ["nháº¹ nhÃ ng", "chá»¯a lÃ nh", "thÆ° giÃ£n"],
+    quotes: [
+      "Äá»«ng cá»‘ gáº¯ng thay Ä‘á»•i tháº¿ giá»›i. HÃ£y thay Ä‘á»•i chÃ­nh mÃ¬nh trÆ°á»›c.",
+      "Khi báº¡n cháº¥p nháº­n ráº±ng cuá»™c sá»‘ng khÃ´ng hoÃ n háº£o, báº¡n sáº½ tháº¥y váº» Ä‘áº¹p trong nhá»¯ng Ä‘iá»u bÃ¬nh thÆ°á»ng.",
+      "HÃ nh trÃ¬nh nghÃ¬n dáº·m báº¯t Ä‘áº§u tá»« má»™t bÆ°á»›c chÃ¢n.",
+    ],
+  },
+  {
+    id: "hoang-tu-be",
+    title: "HoÃ ng tá»­ bÃ©",
+    author: "Antoine de Saint-ExupÃ©ry",
+    genres: ["VÄƒn há»c", "Kinh Ä‘iá»ƒn"],
+    subtype: "Truyá»‡n ngáº¯n",
+    pages: 96,
+    description:
+      "Má»™t trong nhá»¯ng tÃ¡c pháº©m Ä‘Æ°á»£c yÃªu thÃ­ch nháº¥t má»i thá»i Ä‘áº¡i, ká»ƒ cÃ¢u chuyá»‡n vá» má»™t hoÃ ng tá»­ nhá» tá»« tiá»ƒu hÃ nh tinh B-612 vÃ  cuá»™c gáº·p gá»¡ vá»›i má»™t phi cÃ´ng trÃªn sa máº¡c Sahara. Qua nhá»¯ng triáº¿t lÃ½ giáº£n dá»‹, tÃ¡c pháº©m khÃ¡m phÃ¡ tÃ¬nh yÃªu, tÃ¬nh báº¡n, sá»± cÃ´ Ä‘Æ¡n vÃ  Ä‘iá»u thá»±c sá»± quan trá»ng trong cuá»™c sá»‘ng.",
+    gradient: "amber",
+    popularity: 97,
+    trending: false,
+    baseRating: 4.9,
+    baseRatingCount: 4521,
+    baseReviewCount: 1102,
+    moodTags: ["nháº¹ nhÃ ng", "chá»¯a lÃ nh", "sÃ¢u sáº¯c", "suy ngáº«m"],
+    quotes: [
+      "Äiá»u thiáº¿t yáº¿u thÃ¬ vÃ´ hÃ¬nh trÆ°á»›c máº¯t, chá»‰ cÃ³ trÃ¡i tim má»›i nhÃ¬n tháº¥y Ä‘Æ°á»£c.",
+      "Báº¡n trá»Ÿ nÃªn cÃ³ trÃ¡ch nhiá»‡m mÃ£i mÃ£i vá»›i Ä‘iá»u mÃ¬nh Ä‘Ã£ thuáº§n hÃ³a.",
+      "Táº¥t cáº£ ngÆ°á»i lá»›n Ä‘á»u Ä‘Ã£ tá»«ng lÃ  nhá»¯ng Ä‘á»©a tráº», nhÆ°ng Ã­t ai trong sá»‘ há» cÃ²n nhá»› Ä‘iá»u Ä‘Ã³.",
+    ],
+  },
+  {
+    id: "to-kill-a-mockingbird",
+    title: "Giáº¿t con chim nháº¡i",
+    author: "Harper Lee",
+    genres: ["Kinh Ä‘iá»ƒn"],
+    subtype: "Tiá»ƒu thuyáº¿t",
+    pages: 336,
+    description:
+      "Qua con máº¯t cá»§a Scout Finch â€“ cÃ´ bÃ© 6 tuá»•i á»Ÿ Alabama â€“ Harper Lee kháº¯c há»a bá»©c tranh vá» sá»± báº¥t cÃ´ng xÃ£ há»™i, phÃ¢n biá»‡t chá»§ng tá»™c vÃ  Ä‘áº¡o Ä‘á»©c trong nÆ°á»›c Má»¹ tháº­p niÃªn 1930. Cha cá»§a Scout, luáº­t sÆ° Atticus Finch, trá»Ÿ thÃ nh biá»ƒu tÆ°á»£ng cá»§a lÃ²ng dÅ©ng cáº£m vÃ  sá»± cÃ´ng báº±ng khi báº£o vá»‡ má»™t ngÆ°á»i Ä‘Ã n Ã´ng da Ä‘en bá»‹ oan. Má»™t tÃ¡c pháº©m kinh Ä‘iá»ƒn vá» lÃ²ng can Ä‘áº£m vÃ  nhÃ¢n pháº©m.",
+    gradient: "navy",
+    popularity: 90,
+    trending: false,
+    baseRating: 4.8,
+    baseRatingCount: 2987,
+    baseReviewCount: 724,
+    moodTags: ["sÃ¢u sáº¯c", "suy ngáº«m", "ká»‹ch tÃ­nh"],
+    quotes: [
+      "Báº¡n khÃ´ng bao giá» thá»±c sá»± hiá»ƒu má»™t con ngÆ°á»i cho Ä‘áº¿n khi báº¡n leo vÃ o da cá»§a há» vÃ  bÆ°á»›c Ä‘i.",
+      "LÃ²ng dÅ©ng cáº£m lÃ  biáº¿t mÃ¬nh thua trÆ°á»›c khi báº¯t Ä‘áº§u, nhÆ°ng váº«n báº¯t Ä‘áº§u dÃ¹ sao.",
+      "Chá»‰ má»™t Ä‘iá»u khÃ´ng tuÃ¢n theo thá»i trang â€“ Ä‘Ã³ lÃ  lÆ°Æ¡ng tÃ¢m.",
+    ],
+  },
+  {
+    id: "dac-nhan-tam",
+    title: "Äáº¯c nhÃ¢n tÃ¢m",
+    author: "Dale Carnegie",
+    genres: ["TÃ¢m lÃ½"],
+    subtype: "Ká»¹ nÄƒng sá»‘ng",
+    pages: 320,
+    description:
+      "Cuá»‘n sÃ¡ch bÃ¡n cháº¡y nháº¥t má»i thá»i Ä‘áº¡i vá» nghá»‡ thuáº­t giao tiáº¿p vÃ  á»©ng xá»­. Dale Carnegie chia sáº» nhá»¯ng nguyÃªn táº¯c thiáº¿t thá»±c Ä‘á»ƒ xÃ¢y dá»±ng má»‘i quan há»‡, táº¡o áº£nh hÆ°á»Ÿng tÃ­ch cá»±c vÃ  thÃ nh cÃ´ng trong cuá»™c sá»‘ng. HÃ ng triá»‡u ngÆ°á»i trÃªn tháº¿ giá»›i Ä‘Ã£ thay Ä‘á»•i cuá»™c Ä‘á»i nhá» nhá»¯ng bÃ i há»c tá»« cuá»‘n sÃ¡ch nÃ y.",
+    gradient: "peach",
+    popularity: 91,
+    trending: false,
+    baseRating: 4.4,
+    baseRatingCount: 5234,
+    baseReviewCount: 1456,
+    moodTags: ["sÃ¢u sáº¯c", "suy ngáº«m", "thÆ° giÃ£n"],
+    quotes: [
+      "Khi Ä‘á»‘i phÃ³ vá»›i con ngÆ°á»i, hÃ£y nhá»› ráº±ng báº¡n Ä‘ang Ä‘á»‘i phÃ³ khÃ´ng pháº£i vá»›i nhá»¯ng sinh váº­t logic, mÃ  vá»›i nhá»¯ng sinh váº­t cáº£m xÃºc.",
+      "Ná»¥ cÆ°á»i khÃ´ng tá»‘n gÃ¬ nhÆ°ng táº¡o ra nhiá»u Ä‘iá»u.",
+      "HÃ£y tháº­t lÃ²ng quan tÃ¢m Ä‘áº¿n ngÆ°á»i khÃ¡c.",
+    ],
+  },
+  {
+    id: "mat-biec",
+    title: "Máº¯t biáº¿c",
+    author: "Nguyá»…n Nháº­t Ãnh",
+    genres: ["VÄƒn há»c", "LÃ£ng máº¡n"],
+    subtype: "Tiá»ƒu thuyáº¿t",
+    pages: 248,
+    description:
+      "CÃ¢u chuyá»‡n tÃ¬nh yÃªu trong sÃ¡ng vÃ  da diáº¿t cá»§a Ngáº¡n dÃ nh cho HÃ  Lan â€“ cÃ´ bÃ© máº¯t biáº¿c tá»« thá»i thÆ¡ áº¥u. Qua nhiá»u nÄƒm thÃ¡ng, tÃ¬nh cáº£m áº¥y theo Ä‘uá»•i anh nhÆ° má»™t ná»—i nhá»› khÃ´ng nguÃ´i. Nguyá»…n Nháº­t Ãnh Ä‘Ã£ viáº¿t nÃªn má»™t cÃ¢u chuyá»‡n tÃ¬nh yÃªu thuáº§n khiáº¿t, khiáº¿n ngÆ°á»i Ä‘á»c nhá»› mÃ£i vá» tuá»•i thÆ¡ vÃ  nhá»¯ng má»‘i tÃ¬nh Ä‘áº§u khÃ´ng thá»ƒ nÃ o quÃªn.",
+    gradient: "sage",
+    popularity: 88,
+    trending: false,
+    baseRating: 4.6,
+    baseRatingCount: 1543,
+    baseReviewCount: 389,
+    moodTags: ["lÃ£ng máº¡n", "áº¥m Ã¡p", "nháº¹ nhÃ ng", "chá»¯a lÃ nh"],
+    quotes: [
+      "Tuá»•i thÆ¡ lÃ  nhá»¯ng buá»•i chiá»u ngá»“i trÃªn bá» sÃ´ng nhÃ¬n mÃ¢y trÃ´i vÃ  mÆ¡ má»™ng vá» tÆ°Æ¡ng lai.",
+      "TÃ¬nh yÃªu Ä‘áº§u tiÃªn khÃ´ng bao giá» lÃ  tÃ¬nh yÃªu cuá»‘i cÃ¹ng, nhÆ°ng nÃ³ luÃ´n lÃ  tÃ¬nh yÃªu Ä‘áº¹p nháº¥t.",
+      "CÃ³ nhá»¯ng Ä‘iá»u chá»‰ hiá»ƒu Ä‘Æ°á»£c khi Ä‘Ã£ lá»›n, nhÆ°ng khi Ä‘Ã£ lá»›n thÃ¬ khÃ´ng cÃ²n ná»¯a Ä‘á»ƒ tráº£i nghiá»‡m.",
+    ],
+  },
+  {
+    id: "lao-dai-thanh-pho",
+    title: "NhÃ  giáº£ kim",
+    author: "Paulo Coelho",
+    genres: ["VÄƒn há»c"],
+    subtype: "Tiá»ƒu thuyáº¿t",
+    pages: 228,
+    description:
+      "CÃ¢u chuyá»‡n vá» Santiago â€“ chÃ ng chÄƒn cá»«u ngÆ°á»i TÃ¢y Ban Nha â€“ vÃ  hÃ nh trÃ¬nh Ä‘i tÃ¬m kho bÃ¡u dáº«n Ä‘áº¿n Ai Cáº­p. Qua tá»«ng trang sÃ¡ch, Paulo Coelho gá»­i gáº¯m thÃ´ng Ä‘iá»‡p vá» viá»‡c theo Ä‘uá»•i Æ°á»›c mÆ¡ vÃ  láº¯ng nghe trÃ¡i tim. Cuá»‘n sÃ¡ch Ä‘Ã£ truyá»n cáº£m há»©ng cho hÃ ng triá»‡u ngÆ°á»i khÃ¡m phÃ¡ Ã½ nghÄ©a thá»±c sá»± cá»§a cuá»™c sá»‘ng.",
+    gradient: "amber",
+    popularity: 94,
+    trending: false,
+    baseRating: 4.7,
+    baseRatingCount: 4123,
+    baseReviewCount: 987,
+    moodTags: ["nháº¹ nhÃ ng", "chá»¯a lÃ nh", "sÃ¢u sáº¯c", "suy ngáº«m"],
+    quotes: [
+      "Khi báº¡n thá»±c sá»± muá»‘n Ä‘iá»u gÃ¬, cáº£ vÅ© trá»¥ sáº½ há»£p lá»±c giÃºp báº¡n Ä‘áº¡t Ä‘Æ°á»£c nÃ³.",
+      "Má»—i ngÆ°á»i Ä‘á»u biáº¿t cÃ¡ch háº¡nh phÃºc cá»§a mÃ¬nh, chá»‰ cáº§n dÅ©ng cáº£m sá»‘ng theo nÃ³.",
+      "HÃ nh trÃ¬nh quan trá»ng hÆ¡n Ä‘Ã­ch Ä‘áº¿n.",
+    ],
+  },
+  {
+    id: "thuong-nho-nhung-nguoi-tinh-cu",
+    title: "ThÆ°Æ¡ng nhá»› nhá»¯ng ngÆ°á»i tÃ¬nh cÅ©",
+    author: "Nguyá»…n Nháº­t Ãnh",
+    genres: ["LÃ£ng máº¡n", "VÄƒn há»c"],
+    subtype: "Truyá»‡n ngáº¯n",
+    pages: 196,
+    description:
+      "Táº­p truyá»‡n ngáº¯n gá»“m nhá»¯ng cÃ¢u chuyá»‡n vá» tÃ¬nh yÃªu há»c trÃ² Ä‘áº¹p Ä‘áº½ vÃ  trong sÃ¡ng. Nguyá»…n Nháº­t Ãnh má»™t láº§n ná»¯a Ä‘Æ°a ngÆ°á»i Ä‘á»c trá»Ÿ vá» thá»i tuá»•i tráº» vá»›i nhá»¯ng rung Ä‘á»™ng Ä‘áº§u Ä‘á»i, nhá»¯ng ná»—i nhá»› vÃ  tiáº¿c nuá»‘i. Má»—i cÃ¢u chuyá»‡n lÃ  má»™t máº£nh kÃ½ á»©c xinh xáº¯n vá» tÃ¬nh yÃªu Ä‘áº§u Ä‘á»i khÃ´ng thá»ƒ nÃ o quÃªn.",
+    gradient: "peach",
+    popularity: 82,
+    trending: false,
+    baseRating: 4.3,
+    baseRatingCount: 876,
+    baseReviewCount: 212,
+    moodTags: ["lÃ£ng máº¡n", "áº¥m Ã¡p", "nháº¹ nhÃ ng"],
+    quotes: [
+      "TÃ¬nh yÃªu há»c trÃ² Ä‘áº¹p nháº¥t vÃ¬ nÃ³ trong sÃ¡ng vÃ  khÃ´ng mang theo nhá»¯ng toan tÃ­nh cá»§a ngÆ°á»i lá»›n.",
+      "Nhá»› má»™t ngÆ°á»i lÃ  nhá»› cáº£ má»™t mÃ¹a, má»™t báº§u trá»i, má»™t gÃ³c phá»‘.",
+      "CÃ³ nhá»¯ng buá»•i chiá»u nhÃ¬n ra cá»­a sá»• chá»‰ muá»‘n gáº·p láº¡i ngÆ°á»i xÆ°a.",
+    ],
+  },
+  {
+    id: "tinh-yeu-thoi-ta-loan",
+    title: "TÃ¬nh yÃªu thá»i thá»• táº£",
+    author: "Gabriel GarcÃ­a MÃ¡rquez",
+    genres: ["LÃ£ng máº¡n", "Kinh Ä‘iá»ƒn"],
+    subtype: "Tiá»ƒu thuyáº¿t",
+    pages: 400,
+    description:
+      "CÃ¢u chuyá»‡n tÃ¬nh yÃªu kÃ©o dÃ i hÆ¡n ná»­a tháº¿ ká»· giá»¯a Florentino Ariza vÃ  Fermina Daza. GarcÃ­a MÃ¡rquez Ä‘Ã£ táº¡o nÃªn má»™t báº£n tÃ¬nh ca báº¥t há»§ vá» sá»± kiÃªn nháº«n, lÃ²ng chung thá»§y vÃ  sá»©c máº¡nh cá»§a tÃ¬nh yÃªu trÆ°á»›c thá»i gian. Má»™t tÃ¡c pháº©m khiáº¿n ngÆ°á»i Ä‘á»c tin ráº±ng tÃ¬nh yÃªu Ä‘Ã­ch thá»±c khÃ´ng bao giá» cháº¿t.",
+    gradient: "navy",
+    popularity: 87,
+    trending: false,
+    baseRating: 4.7,
+    baseRatingCount: 2341,
+    baseReviewCount: 578,
+    moodTags: ["lÃ£ng máº¡n", "áº¥m Ã¡p", "sÃ¢u sáº¯c", "ká»‹ch tÃ­nh"],
+    quotes: [
+      "Tuá»•i giÃ  khÃ´ng pháº£i lÃ  lÃºc Ä‘á»ƒ trá»Ÿ nÃªn khÃ´n ngoan, mÃ  lÃ  lÃºc Ä‘á»ƒ yÃªu thÃªm má»™t láº§n ná»¯a.",
+      "KhÃ´ng cÃ³ y há»c nÃ o chá»¯a lÃ nh Ä‘Æ°á»£c nhá»¯ng gÃ¬ tÃ¬nh yÃªu khÃ´ng thá»ƒ chá»¯a lÃ nh.",
+      "Nhá»¯ng Ä‘iá»u vÄ© Ä‘áº¡i nháº¥t trong cuá»™c sá»‘ng thÆ°á»ng báº¯t Ä‘áº§u báº±ng nhá»¯ng Ä‘iá»u nhá» nháº·t.",
+    ],
+  },
+];
+
+export const getBookById = (id: string): Book | undefined =>
+  BOOKS.find((b) => b.id === id);
+
+export const getTrendingBooks = (): Book[] =>
+  BOOKS.filter((b) => b.trending).sort((a, b) => b.popularity - a.popularity);
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\data\storage.ts ==========
+// NOTE: This is a browser-only simulation for educational purposes.
+// No real security â€“ passwords stored in plain text in localStorage.
+import { User, ShelfEntry, Review } from './types';
+
+const KEYS = {
+  users: 'verity.users',
+  session: 'verity.session',
+  shelf: 'verity.shelf',
+  reviews: 'verity.reviews',
+} as const;
+
+// â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+function readJSON<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeJSON<T>(key: string, value: T): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage full or blocked â€“ silently ignore
+  }
+}
+
+// â”€â”€ Users â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+export function getUsers(): User[] {
+  return readJSON<User[]>(KEYS.users) ?? [];
+}
+
+export function saveUsers(users: User[]): void {
+  writeJSON(KEYS.users, users);
+}
+
+export function getUserByEmail(email: string): User | undefined {
+  return getUsers().find((u) => u.email.toLowerCase() === email.toLowerCase());
+}
+
+export function getUserById(id: string): User | undefined {
+  return getUsers().find((u) => u.id === id);
+}
+
+export function createUser(data: Omit<User, 'id' | 'joinedAt' | 'yearlyGoal'>): User {
+  const users = getUsers();
+  const user: User = {
+    id: `user-${Date.now()}`,
+    joinedAt: new Date().toISOString(),
+    yearlyGoal: 12,
+    ...data,
+  };
+  saveUsers([...users, user]);
+  return user;
+}
+
+export function updateUser(updated: User): void {
+  const users = getUsers().map((u) => (u.id === updated.id ? updated : u));
+  saveUsers(users);
+}
+
+// â”€â”€ Session â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+export function getSession(): string | null {
+  return readJSON<string>(KEYS.session);
+}
+
+export function setSession(userId: string): void {
+  writeJSON(KEYS.session, userId);
+}
+
+export function clearSession(): void {
+  try {
+    localStorage.removeItem(KEYS.session);
+  } catch {
+    // ignore
+  }
+}
+
+export function getCurrentUser(): User | undefined {
+  const id = getSession();
+  return id ? getUserById(id) : undefined;
+}
+
+// â”€â”€ Shelf â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+export function getAllShelfEntries(): ShelfEntry[] {
+  return readJSON<ShelfEntry[]>(KEYS.shelf) ?? [];
+}
+
+export function getUserShelf(userId: string): ShelfEntry[] {
+  return getAllShelfEntries().filter((e) => e.userId === userId);
+}
+
+export function getShelfEntry(userId: string, bookId: string): ShelfEntry | undefined {
+  return getAllShelfEntries().find((e) => e.userId === userId && e.bookId === bookId);
+}
+
+export function saveShelfEntry(entry: ShelfEntry): void {
+  const all = getAllShelfEntries().filter(
+    (e) => !(e.userId === entry.userId && e.bookId === entry.bookId)
+  );
+  writeJSON(KEYS.shelf, [...all, entry]);
+}
+
+export function removeShelfEntry(userId: string, bookId: string): void {
+  const all = getAllShelfEntries().filter(
+    (e) => !(e.userId === userId && e.bookId === bookId)
+  );
+  writeJSON(KEYS.shelf, all);
+}
+
+// â”€â”€ Reviews â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+export function getAllReviews(): Review[] {
+  return readJSON<Review[]>(KEYS.reviews) ?? [];
+}
+
+export function getBookReviews(bookId: string): Review[] {
+  return getAllReviews()
+    .filter((r) => r.bookId === bookId)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function getUserReviewForBook(userId: string, bookId: string): Review | undefined {
+  const users = getUsers();
+  const user = users.find((u) => u.id === userId);
+  if (!user) return undefined;
+  return getAllReviews().find((r) => r.bookId === bookId && r.userName === user.name);
+}
+
+export function saveReview(review: Review): void {
+  const all = getAllReviews().filter((r) => r.id !== review.id);
+  writeJSON(KEYS.reviews, [...all, review]);
+}
+
+// â”€â”€ Demo data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+const DEMO_USER_ID = 'demo-an-nguyen';
+
+export function initializeDemoData(): void {
+  const users = getUsers();
+  const alreadyExists = users.some((u) => u.id === DEMO_USER_ID);
+
+  if (!alreadyExists) {
+    const demoUser: User = {
+      id: DEMO_USER_ID,
+      name: 'An Nguyá»…n',
+      email: 'an@verity.demo',
+      password: 'demo123',
+      joinedAt: '2025-03-01T00:00:00.000Z',
+      yearlyGoal: 30,
+    };
+    saveUsers([...users, demoUser]);
+
+    const now = new Date();
+    const thisYear = now.getFullYear();
+
+    const demoShelf: ShelfEntry[] = [
+      // ÄÃ£ Ä‘á»c â€“ 18 cuá»‘n trong nÄƒm hiá»‡n táº¡i
+      { userId: DEMO_USER_ID, bookId: 'cay-cam-ngot-cua-toi', status: 'read', addedAt: `${thisYear}-01-10T10:00:00.000Z`, finishedAt: `${thisYear}-01-15T10:00:00.000Z` },
+      { userId: DEMO_USER_ID, bookId: 'hoang-tu-be', status: 'read', addedAt: `${thisYear}-01-20T10:00:00.000Z`, finishedAt: `${thisYear}-01-25T10:00:00.000Z` },
+      { userId: DEMO_USER_ID, bookId: 'nhung-nguoi-khon-kho', status: 'read', addedAt: `${thisYear}-02-01T10:00:00.000Z`, finishedAt: `${thisYear}-02-20T10:00:00.000Z` },
+      { userId: DEMO_USER_ID, bookId: 'lao-dai-thanh-pho', status: 'read', addedAt: `${thisYear}-02-25T10:00:00.000Z`, finishedAt: `${thisYear}-03-05T10:00:00.000Z` },
+      { userId: DEMO_USER_ID, bookId: 'dac-nhan-tam', status: 'read', addedAt: `${thisYear}-03-10T10:00:00.000Z`, finishedAt: `${thisYear}-03-20T10:00:00.000Z` },
+      { userId: DEMO_USER_ID, bookId: 'mat-biec', status: 'read', addedAt: `${thisYear}-03-25T10:00:00.000Z`, finishedAt: `${thisYear}-04-05T10:00:00.000Z` },
+      { userId: DEMO_USER_ID, bookId: 'to-kill-a-mockingbird', status: 'read', addedAt: `${thisYear}-04-10T10:00:00.000Z`, finishedAt: `${thisYear}-04-25T10:00:00.000Z` },
+      { userId: DEMO_USER_ID, bookId: 'tinh-yeu-thoi-ta-loan', status: 'read', addedAt: `${thisYear}-05-01T10:00:00.000Z`, finishedAt: `${thisYear}-05-15T10:00:00.000Z` },
+      // Äang Ä‘á»c â€“ 4 cuá»‘n
+      { userId: DEMO_USER_ID, bookId: 'rung-na-uy', status: 'reading', addedAt: `${thisYear}-05-20T10:00:00.000Z` },
+      { userId: DEMO_USER_ID, bookId: 'buoc-cham-lai-giua-the-gian-voi-va', status: 'reading', addedAt: `${thisYear}-06-01T10:00:00.000Z` },
+      // Muá»‘n Ä‘á»c â€“ 12 cuá»‘n
+      { userId: DEMO_USER_ID, bookId: 'thuong-nho-nhung-nguoi-tinh-cu', status: 'want', addedAt: `${thisYear}-06-10T10:00:00.000Z` },
+    ];
+
+    const allShelf = getAllShelfEntries();
+    writeJSON(KEYS.shelf, [...allShelf, ...demoShelf]);
+  }
+}
+
+export function loginWithDemo(): User {
+  const user = getUserById(DEMO_USER_ID);
+  if (user) {
+    setSession(DEMO_USER_ID);
+    return user;
+  }
+  // create if somehow missing
+  initializeDemoData();
+  const u = getUserById(DEMO_USER_ID)!;
+  setSession(DEMO_USER_ID);
+  return u;
+}
+
+export function resetDemoData(): void {
+  try {
+    // Remove demo user and their data
+    const users = getUsers().filter((u) => u.id !== DEMO_USER_ID);
+    saveUsers(users);
+
+    const shelf = getAllShelfEntries().filter((e) => e.userId !== DEMO_USER_ID);
+    writeJSON(KEYS.shelf, shelf);
+
+    clearSession();
+  } catch {
+    // ignore
+  }
+  initializeDemoData();
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\data\types.ts ==========
+export type Genre = "VÄƒn há»c" | "TÃ¢m lÃ½" | "Kinh Ä‘iá»ƒn" | "LÃ£ng máº¡n";
+export type ShelfStatus = "read" | "reading" | "want";
+export type Gradient = "amber" | "navy" | "sage" | "peach";
+
+export interface Book {
+  id: string;
+  title: string;
+  author: string;
+  genres: Genre[];
+  subtype?: string;
+  pages: number;
+  description: string;
+  gradient: Gradient;
+  popularity: number;
+  trending: boolean;
+  baseRating: number;
+  baseRatingCount: number;
+  baseReviewCount: number;
+  moodTags: string[];
+  quotes: string[];
+}
+
+export interface Review {
+  id: string;
+  bookId: string;
+  userName: string;
+  rating: 1 | 2 | 3 | 4 | 5;
+  text: string;
+  createdAt: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  password: string; // NOTE: Simulation only â€“ not real security
+  joinedAt: string;
+  yearlyGoal: number;
+}
+
+export interface ShelfEntry {
+  userId: string;
+  bookId: string;
+  status: ShelfStatus;
+  addedAt: string;
+  finishedAt?: string;
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\pages\BookDetailPage.tsx ==========
+import React, { useState, useMemo, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import BookCover from '../components/BookCover';
+import BookCard from '../components/BookCard';
+import StarRating from '../components/StarRating';
+import { getBookById, BOOKS } from '../data/books';
+import { ShelfStatus, Review } from '../data/types';
+import { useAuth } from '../store/AuthContext';
+import { useShelf } from '../store/ShelfContext';
+import { useModal } from '../store/ModalContext';
+import {
+  getAllReviews,
+  getBookReviews,
+  saveReview,
+  getUserReviewForBook,
+} from '../data/storage';
+
+const STATUS_LABELS: Record<ShelfStatus, string> = {
+  want: 'Muá»‘n Ä‘á»c',
+  reading: 'Äang Ä‘á»c',
+  read: 'ÄÃ£ Ä‘á»c',
+};
+
+export default function BookDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { getEntry, addToShelf, changeStatus, removeFromShelf } = useShelf();
+  const { openLogin } = useModal();
+
+  const book = id ? getBookById(id) : undefined;
+
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [shelfMenuOpen, setShelfMenuOpen] = useState(false);
+
+  // Review form
+  const reviewRef = React.useRef<HTMLDivElement>(null);
+  const [myRating, setMyRating] = useState<number>(0);
+  const [myText, setMyText] = useState('');
+  const [reviewError, setReviewError] = useState('');
+  const [reviewSuccess, setReviewSuccess] = useState(false);
+
+  useEffect(() => {
+    if (id) setReviews(getBookReviews(id));
+  }, [id]);
+
+  useEffect(() => {
+    // Pre-fill if user already has a review
+    if (user && id) {
+      const existing = getUserReviewForBook(user.id, id);
+      if (existing) {
+        setMyRating(existing.rating);
+        setMyText(existing.text);
+      }
+    }
+  }, [user, id]);
+
+  if (!book) {
+    return (
+      <div className="min-h-screen bg-page flex flex-col">
+        <Header />
+        <main className="flex-1 flex items-center justify-center px-4">
+          <div className="text-center flex flex-col items-center gap-4">
+            <p className="text-ink font-semibold text-lg">KhÃ´ng tÃ¬m tháº¥y cuá»‘n sÃ¡ch nÃ y</p>
+            <button
+              onClick={() => navigate('/kham-pha')}
+              className="bg-ink text-white font-semibold px-6 py-2.5 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink text-sm"
+            >
+              Quay láº¡i KhÃ¡m phÃ¡
+            </button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const entry = getEntry(book.id);
+
+  // Compute weighted rating
+  const localReviews = reviews;
+  const computedRating = useMemo(() => {
+    if (localReviews.length === 0) return book.baseRating;
+    const localSum = localReviews.reduce((s, r) => s + r.rating, 0);
+    const totalCount = book.baseRatingCount + localReviews.length;
+    return (book.baseRating * book.baseRatingCount + localSum) / totalCount;
+  }, [book, localReviews]);
+
+  const totalRatingCount = book.baseRatingCount + localReviews.length;
+  const totalReviewCount = book.baseReviewCount + localReviews.length;
+
+  // Star distribution
+  const distribution = useMemo(() => {
+    const dist: Record<string, number> = { '5': 0, '4': 0, '3': 0, '2': 0, '1': 0 };
+    localReviews.forEach((r) => { dist[String(r.rating)] = (dist[String(r.rating)] ?? 0) + 1; });
+    const total = book.baseRatingCount;
+    const avg = book.baseRating;
+    const approxDist: Record<string, number> = {
+      '5': Math.round(total * (avg >= 4.5 ? 0.6 : 0.4)),
+      '4': Math.round(total * 0.25),
+      '3': Math.round(total * 0.1),
+      '2': Math.round(total * 0.03),
+      '1': Math.round(total * 0.02),
+    };
+    return {
+      '5': approxDist['5'] + dist['5'],
+      '4': approxDist['4'] + dist['4'],
+      '3': approxDist['3'] + dist['3'],
+      '2': approxDist['2'] + dist['2'],
+      '1': approxDist['1'] + dist['1'],
+    };
+  }, [book, localReviews]);
+
+  const handleShelfAction = (status: ShelfStatus) => {
+    if (!user) {
+      openLogin(() => { addToShelf(book.id, status); });
+      setShelfMenuOpen(false);
+      return;
+    }
+    if (entry) changeStatus(book.id, status);
+    else addToShelf(book.id, status);
+    setShelfMenuOpen(false);
+  };
+
+  const handleRemoveShelf = () => {
+    removeFromShelf(book.id);
+    setShelfMenuOpen(false);
+  };
+
+  const handleWriteReview = () => {
+    if (!user) {
+      openLogin(() => {
+        setTimeout(() => {
+          reviewRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      });
+      return;
+    }
+    reviewRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSubmitReview = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) {
+      openLogin(() => handleSubmitReview(e));
+      return;
+    }
+    setReviewError('');
+    if (myRating === 0) { setReviewError('Vui lÃ²ng chá»n sá»‘ sao.'); return; }
+    if (myText.trim().length < 10) { setReviewError('Nháº­n xÃ©t pháº£i cÃ³ Ã­t nháº¥t 10 kÃ½ tá»±.'); return; }
+    if (myText.trim().length > 1000) { setReviewError('Nháº­n xÃ©t tá»‘i Ä‘a 1000 kÃ½ tá»±.'); return; }
+
+    // Check if user already has a review â€“ reuse that id so we update it
+    const existing = getUserReviewForBook(user.id, book.id);
+    const review: Review = {
+      id: existing?.id ?? `review-${Date.now()}`,
+      bookId: book.id,
+      userName: user.name,
+      rating: myRating as 1 | 2 | 3 | 4 | 5,
+      text: myText.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    saveReview(review);
+    setReviews(getBookReviews(book.id));
+    setReviewSuccess(true);
+    setTimeout(() => setReviewSuccess(false), 3000);
+  };
+
+  // Related books
+  const related = useMemo(() => {
+    return BOOKS.filter(
+      (b) =>
+        b.id !== book.id &&
+        (b.genres.some((g) => book.genres.includes(g)) || b.author === book.author)
+    ).slice(0, 4);
+  }, [book]);
+
+  const genreLabel = [
+    ...book.genres,
+    ...(book.subtype ? [book.subtype] : []),
+    `${book.pages} trang`,
+  ]
+    .map((s) => s.toUpperCase())
+    .join(' â€¢ ');
+
+  return (
+    <div className="min-h-screen bg-page flex flex-col">
+      <Header />
+      <main className="flex-1">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+          {/* Breadcrumb */}
+          <nav className="flex items-center gap-1 text-xs text-muted mb-8 flex-wrap" aria-label="ÄÆ°á»ng dáº«n">
+            <Link to="/" className="hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded">Trang chá»§</Link>
+            <span>â€º</span>
+            <Link to="/kham-pha" className="hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded">KhÃ¡m phÃ¡</Link>
+            <span>â€º</span>
+            <span className="text-ink font-medium truncate max-w-xs">{book.title}</span>
+          </nav>
+
+          {/* Book info */}
+          <div className="grid md:grid-cols-[auto_1fr] gap-10 md:gap-14 mb-16">
+            {/* Cover */}
+            <div className="flex justify-center md:block">
+              <BookCover title={book.title} author={book.author} gradient={book.gradient} size="lg" showAuthor className="shadow-2xl !w-52 !h-72" />
+            </div>
+
+            {/* Details */}
+            <div className="flex flex-col gap-4">
+              <p className="text-muted text-xs font-bold tracking-widest">{genreLabel}</p>
+              <h1 className="text-4xl sm:text-5xl font-extrabold text-ink leading-tight tracking-tight">
+                {book.title}
+              </h1>
+              <p className="text-muted text-base">
+                TÃ¡c giáº£{' '}
+                <Link
+                  to={`/kham-pha?tacgia=${encodeURIComponent(book.author)}`}
+                  className="text-ink font-bold hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+                >
+                  {book.author}
+                </Link>
+              </p>
+
+              <hr className="border-soft/60" />
+
+              {/* Rating block */}
+              <div className="flex items-center gap-5 flex-wrap">
+                <div className="flex items-baseline gap-1">
+                  <span className="text-4xl font-extrabold text-ink">{computedRating.toFixed(1)}</span>
+                  <span className="text-muted text-sm">/ 5</span>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <StarRating value={Math.round(computedRating)} size="md" />
+                  <p className="text-muted text-xs">{totalRatingCount.toLocaleString('vi')} lÆ°á»£t Ä‘Ã¡nh giÃ¡</p>
+                </div>
+                <div className="border-l border-soft/60 pl-5">
+                  <p className="text-2xl font-extrabold text-ink">{totalReviewCount.toLocaleString('vi')}</p>
+                  <p className="text-muted text-xs">bÃ i review</p>
+                </div>
+              </div>
+
+              <hr className="border-soft/60" />
+              <p className="text-ink/80 leading-relaxed text-sm sm:text-base">{book.description}</p>
+
+              {/* Action buttons */}
+              <div className="flex flex-wrap gap-3 mt-2">
+                {/* Add to shelf */}
+                <div className="relative">
+                  <button
+                    onClick={() => setShelfMenuOpen((v) => !v)}
+                    aria-haspopup="true"
+                    aria-expanded={shelfMenuOpen}
+                    className="bg-ink text-white font-semibold px-6 py-2.5 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink text-sm flex items-center gap-2"
+                  >
+                    {entry ? `${STATUS_LABELS[entry.status]} âœ“` : 'ThÃªm vÃ o tá»§ sÃ¡ch'}
+                    <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3}>
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </button>
+                  {shelfMenuOpen && (
+                    <div className="absolute left-0 top-11 w-44 bg-paper rounded-xl shadow-lg border border-soft/60 py-1 z-50">
+                      {(Object.entries(STATUS_LABELS) as [ShelfStatus, string][]).map(([s, label]) => (
+                        <button
+                          key={s}
+                          onClick={() => handleShelfAction(s)}
+                          className={`block w-full text-left px-4 py-2 text-sm hover:bg-soft transition-colors ${entry?.status === s ? 'font-bold text-ink' : 'text-ink'}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                      {entry && (
+                        <>
+                          <hr className="my-1 border-soft/60" />
+                          <button
+                            onClick={handleRemoveShelf}
+                            className="block w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-soft transition-colors"
+                          >
+                            XÃ³a khá»i tá»§ sÃ¡ch
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={handleWriteReview}
+                  className="border border-soft text-ink font-semibold px-6 py-2.5 rounded-pill hover:bg-soft transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink text-sm"
+                >
+                  Viáº¿t review
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* â”€â”€ Reviews â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          <section className="mb-16">
+            <h2 className="text-2xl font-extrabold text-ink mb-6">ÄÃ¡nh giÃ¡ vÃ  nháº­n xÃ©t</h2>
+            <div className="grid md:grid-cols-[auto_1fr] gap-10">
+              {/* Star distribution */}
+              <div className="bg-paper rounded-2xl p-6 border border-soft/60 min-w-[220px]">
+                <p className="text-4xl font-extrabold text-ink mb-1">{computedRating.toFixed(1)}</p>
+                <StarRating value={Math.round(computedRating)} size="sm" />
+                <p className="text-muted text-xs mt-1">{totalRatingCount.toLocaleString('vi')} lÆ°á»£t</p>
+                <div className="flex flex-col gap-1.5 mt-4">
+                  {[5, 4, 3, 2, 1].map((star) => {
+                    const count = distribution[String(star)] ?? 0;
+                    const pct = totalRatingCount > 0 ? (count / totalRatingCount) * 100 : 0;
+                    return (
+                      <div key={star} className="flex items-center gap-2">
+                        <span className="text-xs text-muted w-3">{star}</span>
+                        <div className="flex-1 h-1.5 bg-soft rounded-full overflow-hidden">
+                          <div className="h-full bg-ink rounded-full" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Review list */}
+              <div className="flex flex-col gap-5">
+                {reviews.length === 0 ? (
+                  <p className="text-muted text-sm">ChÆ°a cÃ³ nháº­n xÃ©t nÃ o. HÃ£y lÃ  ngÆ°á»i Ä‘áº§u tiÃªn!</p>
+                ) : (
+                  reviews.map((r) => {
+                    const initials = r.userName.split(' ').slice(-2).map((w) => w[0]).join('').toUpperCase();
+                    const date = new Date(r.createdAt).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                    return (
+                      <div key={r.id} className="bg-paper rounded-xl p-5 border border-soft/60">
+                        <div className="flex items-center gap-3 mb-3">
+                          <div className="w-9 h-9 rounded-full bg-soft flex items-center justify-center text-ink font-bold text-xs flex-shrink-0">
+                            {initials}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="font-semibold text-sm text-ink">{r.userName}</p>
+                            <p className="text-muted text-xs">{date}</p>
+                          </div>
+                          <StarRating value={r.rating} size="sm" />
+                        </div>
+                        <p className="text-ink/80 text-sm leading-relaxed">{r.text}</p>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* â”€â”€ Write review â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          <section ref={reviewRef} className="mb-16">
+            <h2 className="text-xl font-extrabold text-ink mb-5">Chia sáº» cáº£m nháº­n cá»§a báº¡n</h2>
+            <div className="bg-paper rounded-2xl p-6 border border-soft/60 max-w-2xl">
+              <form onSubmit={handleSubmitReview} noValidate>
+                <div className="mb-4">
+                  <p className="text-sm font-medium text-ink mb-2">ÄÃ¡nh giÃ¡</p>
+                  <StarRating value={myRating} interactive onChange={(v) => setMyRating(v)} size="lg" />
+                </div>
+                <div className="mb-4">
+                  <label htmlFor="review-text" className="sr-only">Nháº­n xÃ©t</label>
+                  <textarea
+                    id="review-text"
+                    value={myText}
+                    onChange={(e) => setMyText(e.target.value)}
+                    placeholder="Chia sáº» cáº£m nháº­n cá»§a báº¡n vá» cuá»‘n sÃ¡ch..."
+                    rows={4}
+                    maxLength={1000}
+                    className="w-full border border-soft rounded-xl px-4 py-3 text-sm text-ink placeholder:text-muted focus:outline-none focus:border-ink focus:ring-2 focus:ring-ink/10 transition resize-none"
+                  />
+                  <p className="text-muted text-xs mt-1 text-right">{myText.length}/1000</p>
+                </div>
+                {reviewError && <p className="text-red-600 text-sm mb-3" role="alert">{reviewError}</p>}
+                {reviewSuccess && <p className="text-green-600 text-sm mb-3">ÄÃ¡nh giÃ¡ Ä‘Ã£ Ä‘Æ°á»£c lÆ°u!</p>}
+                <button
+                  type="submit"
+                  className="bg-ink text-white font-semibold px-6 py-2.5 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink text-sm"
+                >
+                  Gá»­i Ä‘Ã¡nh giÃ¡
+                </button>
+              </form>
+            </div>
+          </section>
+
+          {/* â”€â”€ Related books â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+          {related.length > 0 && (
+            <section className="mb-8">
+              <h2 className="text-xl font-extrabold text-ink mb-6">SÃ¡ch liÃªn quan</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
+                {related.map((b) => (
+                  <BookCard key={b.id} book={b} />
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\pages\ExplorePage.tsx ==========
+import React, { useState, useMemo, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import BookCard from '../components/BookCard';
+import { BOOKS } from '../data/books';
+import { Genre } from '../data/types';
+import { matchesQuery } from '../utils/search';
+
+const GENRES: (Genre | 'Táº¥t cáº£')[] = ['Táº¥t cáº£', 'VÄƒn há»c', 'TÃ¢m lÃ½', 'Kinh Ä‘iá»ƒn', 'LÃ£ng máº¡n'];
+type SortKey = 'popular' | 'rating' | 'az';
+
+const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+  { key: 'popular', label: 'Phá»• biáº¿n' },
+  { key: 'rating', label: 'Äiá»ƒm cao nháº¥t' },
+  { key: 'az', label: 'TÃªn Aâ€“Z' },
+];
+
+const PAGE_SIZE = 12;
+
+export default function ExplorePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+
+  const queryParam = searchParams.get('q') ?? '';
+  const genreParam = searchParams.get('theloai') ?? '';
+  const authorParam = searchParams.get('tacgia') ?? '';
+  const sortParam = (searchParams.get('sapxep') ?? 'popular') as SortKey;
+
+  const [localQuery, setLocalQuery] = useState(queryParam);
+  const [page, setPage] = useState(1);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+
+  // Sync input when URL changes
+  useEffect(() => {
+    setLocalQuery(queryParam || authorParam);
+    setPage(1);
+  }, [queryParam, authorParam, genreParam, sortParam]);
+
+  const activeGenre: Genre | 'Táº¥t cáº£' = (GENRES.find((g) => g === genreParam) as Genre | 'Táº¥t cáº£') ?? 'Táº¥t cáº£';
+
+  const filtered = useMemo(() => {
+    let list = [...BOOKS];
+
+    // Text search (q or tacgia)
+    const q = queryParam || authorParam;
+    if (q) {
+      list = list.filter(
+        (b) => matchesQuery(b.title, q) || matchesQuery(b.author, q)
+      );
+    }
+
+    // Genre filter
+    if (activeGenre !== 'Táº¥t cáº£') {
+      list = list.filter((b) => b.genres.includes(activeGenre as Genre));
+    }
+
+    // Sort
+    if (sortParam === 'popular') list.sort((a, b) => b.popularity - a.popularity);
+    else if (sortParam === 'rating') list.sort((a, b) => b.baseRating - a.baseRating);
+    else list.sort((a, b) => a.title.localeCompare(b.title, 'vi'));
+
+    return list;
+  }, [queryParam, authorParam, activeGenre, sortParam]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const updateParam = (updates: Record<string, string>) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(updates).forEach(([k, v]) => {
+      if (v) next.set(k, v);
+      else next.delete(k);
+    });
+    setSearchParams(next);
+    setPage(1);
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateParam({ q: localQuery.trim(), tacgia: '' });
+  };
+
+  const clearAll = () => {
+    setLocalQuery('');
+    setSearchParams({});
+    setPage(1);
+  };
+
+  const currentSort = SORT_OPTIONS.find((o) => o.key === sortParam) ?? SORT_OPTIONS[0];
+
+  return (
+    <div className="min-h-screen bg-page flex flex-col">
+      <Header />
+      <main className="flex-1">
+        {/* â”€â”€ Hero â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        <section className="bg-paper border-b border-soft/60">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-2 gap-10 items-center">
+            <div className="flex flex-col gap-5">
+              <p className="text-muted text-xs font-bold tracking-widest uppercase">ThÆ° viá»‡n Verity</p>
+              <h1 className="text-4xl sm:text-5xl font-extrabold text-ink leading-tight tracking-tight">
+                KhÃ¡m phÃ¡ tháº¿ giá»›i<br />qua tá»«ng cuá»‘n sÃ¡ch.
+              </h1>
+              <form onSubmit={handleSearch} role="search" className="flex items-center bg-soft rounded-pill p-1">
+                <label htmlFor="explore-search" className="sr-only">TÃ¬m sÃ¡ch</label>
+                <span className="pl-4 text-muted flex-shrink-0">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+                  </svg>
+                </span>
+                <input
+                  id="explore-search"
+                  type="text"
+                  value={localQuery}
+                  onChange={(e) => setLocalQuery(e.target.value)}
+                  placeholder="TÃ¬m tÃªn sÃ¡ch hoáº·c tÃ¡c giáº£..."
+                  className="flex-1 bg-transparent px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none"
+                />
+                <button type="submit" className="bg-ink text-white text-sm font-semibold px-5 py-2.5 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper whitespace-nowrap">
+                  TÃ¬m kiáº¿m
+                </button>
+              </form>
+            </div>
+            <p className="text-muted text-base leading-relaxed max-w-xs md:ml-auto">
+              TÃ¬m kiáº¿m theo tÃªn sÃ¡ch, tÃ¡c giáº£ hoáº·c chá»n thá»ƒ loáº¡i phÃ¹ há»£p vá»›i báº¡n.
+            </p>
+          </div>
+        </section>
+
+        {/* â”€â”€ Filter bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        <div className="sticky top-16 z-30 bg-page border-b border-soft/60">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-3 flex-wrap">
+            {/* Genre chips */}
+            <div className="flex items-center gap-2 flex-wrap overflow-x-auto" style={{ scrollbarWidth: 'none' }}>
+              {GENRES.map((g) => (
+                <button
+                  key={g}
+                  onClick={() => updateParam({ theloai: g === 'Táº¥t cáº£' ? '' : g })}
+                  className={`px-4 py-1.5 rounded-pill text-xs font-semibold whitespace-nowrap transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink ${
+                    activeGenre === g
+                      ? 'bg-ink text-white'
+                      : 'bg-paper border border-soft text-ink hover:border-ink'
+                  }`}
+                >
+                  {g}
+                </button>
+              ))}
+            </div>
+            {/* Result count + sort */}
+            <div className="ml-auto flex items-center gap-2 text-xs text-muted whitespace-nowrap relative">
+              <span className="font-medium">{filtered.length} káº¿t quáº£</span>
+              <span>Â·</span>
+              <span>Sáº¯p xáº¿p:</span>
+              <div className="relative">
+                <button
+                  onClick={() => setSortMenuOpen((v) => !v)}
+                  className="font-bold text-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+                >
+                  {currentSort.label} â–¾
+                </button>
+                {sortMenuOpen && (
+                  <div className="absolute right-0 top-6 bg-paper border border-soft/60 rounded-xl shadow-lg py-1 z-50 w-36">
+                    {SORT_OPTIONS.map((o) => (
+                      <button
+                        key={o.key}
+                        onClick={() => { updateParam({ sapxep: o.key }); setSortMenuOpen(false); }}
+                        className={`block w-full text-left px-4 py-2 text-xs hover:bg-soft transition-colors ${o.key === sortParam ? 'font-bold text-ink' : 'text-muted'}`}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* â”€â”€ Book grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+          {filtered.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 py-24 text-center">
+              <svg className="w-12 h-12 text-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+                <path d="M9 9l.01 0M15 15l.01 0" /><circle cx="11" cy="11" r="8" /><path d="m21 21-4.35-4.35" />
+              </svg>
+              <p className="text-ink font-semibold text-lg">KhÃ´ng tÃ¬m tháº¥y sÃ¡ch phÃ¹ há»£p</p>
+              <p className="text-muted text-sm">Thá»­ tá»« khÃ³a khÃ¡c hoáº·c xem táº¥t cáº£</p>
+              <button onClick={clearAll} className="mt-2 bg-ink text-white text-sm font-semibold px-6 py-2.5 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink">
+                XÃ³a bá»™ lá»c
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+                {paginated.map((book) => (
+                  <BookCard key={book.id} book={book} />
+                ))}
+              </div>
+
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div className="flex items-center justify-center gap-2 mt-12" role="navigation" aria-label="PhÃ¢n trang">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page === 1}
+                    className="w-9 h-9 rounded-lg border border-soft flex items-center justify-center text-ink hover:bg-soft disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+                    aria-label="Trang trÆ°á»›c"
+                  >
+                    â€¹
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((n) => (
+                    <button
+                      key={n}
+                      onClick={() => setPage(n)}
+                      aria-current={n === page ? 'page' : undefined}
+                      className={`w-9 h-9 rounded-lg text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink ${
+                        n === page ? 'bg-ink text-white' : 'border border-soft text-ink hover:bg-soft'
+                      }`}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={page === totalPages}
+                    className="w-9 h-9 rounded-lg border border-soft flex items-center justify-center text-ink hover:bg-soft disabled:opacity-40 disabled:cursor-not-allowed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+                    aria-label="Trang sau"
+                  >
+                    â€º
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\pages\HomePage.tsx ==========
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import BookCard from '../components/BookCard';
+import { getTrendingBooks } from '../data/books';
+
+const MOOD_CHIPS = [
+  { label: 'Nháº¹ nhÃ ng', value: 'Nháº¹ nhÃ ng vÃ  chá»¯a lÃ nh' },
+  { label: 'Ká»‹ch tÃ­nh', value: 'Ká»‹ch tÃ­nh vÃ  báº¥t ngá»' },
+  { label: 'SÃ¢u sáº¯c', value: 'SÃ¢u sáº¯c vÃ  suy ngáº«m' },
+  { label: 'LÃ£ng máº¡n', value: 'LÃ£ng máº¡n vÃ  áº¥m Ã¡p' },
+];
+
+export default function HomePage() {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const trending = getTrendingBooks();
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (query.trim()) {
+      navigate(`/kham-pha?q=${encodeURIComponent(query.trim())}`);
+    } else {
+      navigate('/kham-pha');
+    }
+  };
+
+  const handleMoodChip = (value: string) => {
+    navigate(`/goi-y?q1=${encodeURIComponent(value)}`);
+  };
+
+  return (
+    <div className="min-h-screen bg-page flex flex-col">
+      <Header />
+      <main className="flex-1">
+        {/* â”€â”€ Hero â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16 md:py-24">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            {/* Left */}
+            <div className="flex flex-col gap-6">
+              <p className="flex items-center gap-2 text-muted text-xs font-bold tracking-widest uppercase">
+                <span className="w-4 h-px bg-muted inline-block" />
+                Äá»c theo cÃ¡ch cá»§a báº¡n
+              </p>
+              <h1 className="text-5xl sm:text-6xl font-extrabold text-ink leading-tight tracking-tight">
+                Gáº·p cuá»‘n sÃ¡ch<br />dÃ nh cho báº¡n.
+              </h1>
+              <p className="text-muted text-base leading-relaxed max-w-md">
+                KhÃ¡m phÃ¡ nhá»¯ng cÃ¢u chuyá»‡n há»£p tÃ¢m tráº¡ng, lÆ°u láº¡i Ä‘iá»u báº¡n yÃªu vÃ  chia sáº» cáº£m nháº­n cÃ¹ng cá»™ng Ä‘á»“ng Ä‘á»™c giáº£.
+              </p>
+              {/* Search */}
+              <form onSubmit={handleSearch} role="search" className="flex items-center gap-0 bg-paper rounded-pill shadow-md border border-soft/60 p-1 max-w-md">
+                <label htmlFor="home-search" className="sr-only">TÃ¬m sÃ¡ch</label>
+                <span className="pl-4 text-muted flex-shrink-0">
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}>
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.35-4.35" />
+                  </svg>
+                </span>
+                <input
+                  id="home-search"
+                  type="text"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="TÃ¬m tÃªn sÃ¡ch, tÃ¡c giáº£..."
+                  className="flex-1 bg-transparent px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="bg-ink text-white text-sm font-semibold px-5 py-2.5 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-paper whitespace-nowrap"
+                >
+                  TÃ¬m sÃ¡ch
+                </button>
+              </form>
+            </div>
+
+            {/* Right â€“ Featured card */}
+            <div className="order-first md:order-last">
+              <a
+                href="/kham-pha"
+                onClick={(e) => { e.preventDefault(); navigate('/kham-pha'); }}
+                className="relative block rounded-2xl overflow-hidden aspect-[4/3] group focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-[#f4e4c1] via-[#e8c99a] to-[#c49a6c]" />
+                <div className="absolute inset-0 flex items-end justify-center gap-2 pb-8 opacity-40">
+                  {(['amber','navy','sage','peach'] as const).map((g, i) => (
+                    <div
+                      key={g}
+                      className="rounded w-8 opacity-80"
+                      style={{
+                        height: `${90 + i * 12}px`,
+                        background: g === 'amber' ? 'linear-gradient(135deg,#E9B565,#A34D2E)'
+                          : g === 'navy' ? 'linear-gradient(135deg,#243750,#111A26)'
+                          : g === 'sage' ? 'linear-gradient(135deg,#BFC9AC,#5E7565)'
+                          : 'linear-gradient(135deg,#EDB8A0,#C98370)',
+                        transform: `rotate(${(i-1.5)*3}deg)`,
+                      }}
+                    />
+                  ))}
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+                <div className="absolute bottom-5 left-5 right-14 text-white">
+                  <p className="text-xs font-bold tracking-widest uppercase opacity-80 mb-1">Tuyá»ƒn táº­p thÃ¡ng nÃ y</p>
+                  <p className="text-lg font-extrabold leading-snug">Nhá»¯ng trang sÃ¡ch cho ngÃ y cháº­m rÃ£i</p>
+                </div>
+                <div className="absolute bottom-5 right-5 w-9 h-9 rounded-full bg-white flex items-center justify-center group-hover:scale-110 transition-transform">
+                  <svg className="w-4 h-4 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}>
+                    <path d="M5 12h14M12 5l7 7-7 7" />
+                  </svg>
+                </div>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* â”€â”€ Mood chips â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+          <div className="bg-paper rounded-2xl p-6 sm:p-8 shadow-sm border border-soft/60">
+            <p className="text-muted text-sm font-medium mb-4">HÃ´m nay báº¡n tháº¥y tháº¿ nÃ o?</p>
+            <div className="flex flex-wrap gap-3">
+              {MOOD_CHIPS.map((chip) => (
+                <button
+                  key={chip.value}
+                  onClick={() => handleMoodChip(chip.value)}
+                  className="px-5 py-2.5 rounded-pill border border-soft text-sm font-medium text-ink hover:bg-ink hover:text-white hover:border-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+                >
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* â”€â”€ Trending â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
+          <div className="flex items-center justify-between mb-6">
+            <p className="text-muted text-xs font-bold tracking-widest uppercase">SÃ¡ch thá»‹nh hÃ nh tuáº§n nÃ y</p>
+            <a
+              href="/kham-pha"
+              onClick={(e) => { e.preventDefault(); navigate('/kham-pha'); }}
+              className="text-sm font-medium text-ink hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+            >
+              Xem táº¥t cáº£ â†’
+            </a>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
+            {trending.slice(0, 4).map((book) => (
+              <BookCard key={book.id} book={book} />
+            ))}
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\pages\RecommendPage.tsx ==========
+import React, { useState, useEffect } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import BookCover from '../components/BookCover';
+import StarRating from '../components/StarRating';
+import { BOOKS } from '../data/books';
+import { Book, Genre } from '../data/types';
+import { useShelf } from '../store/ShelfContext';
+import { useAuth } from '../store/AuthContext';
+import { useModal } from '../store/ModalContext';
+
+type QuestionOption = {
+  label: string;
+  tags: string[];
+  genre?: Genre;
+};
+
+const QUESTIONS: { id: string; text: string; options: QuestionOption[] }[] = [
+  {
+    id: 'q1',
+    text: 'Báº¡n muá»‘n cuá»‘n sÃ¡ch mang láº¡i cáº£m giÃ¡c gÃ¬?',
+    options: [
+      { label: 'Nháº¹ nhÃ ng vÃ  chá»¯a lÃ nh', tags: ['nháº¹ nhÃ ng', 'chá»¯a lÃ nh'] },
+      { label: 'Ká»‹ch tÃ­nh vÃ  báº¥t ngá»', tags: ['ká»‹ch tÃ­nh', 'báº¥t ngá»'] },
+      { label: 'SÃ¢u sáº¯c vÃ  suy ngáº«m', tags: ['sÃ¢u sáº¯c', 'suy ngáº«m'] },
+      { label: 'LÃ£ng máº¡n vÃ  áº¥m Ã¡p', tags: ['lÃ£ng máº¡n', 'áº¥m Ã¡p'] },
+    ],
+  },
+  {
+    id: 'q2',
+    text: 'HÃ´m nay báº¡n Ä‘ang cáº£m tháº¥y tháº¿ nÃ o?',
+    options: [
+      { label: 'Vui váº»', tags: ['nháº¹ nhÃ ng', 'lÃ£ng máº¡n'] },
+      { label: 'Buá»“n', tags: ['chá»¯a lÃ nh', 'sÃ¢u sáº¯c'] },
+      { label: 'ThÆ° giÃ£n', tags: ['nháº¹ nhÃ ng', 'áº¥m Ã¡p'] },
+      { label: 'CÄƒng tháº³ng hoáº·c má»‡t má»i', tags: ['chá»¯a lÃ nh', 'nháº¹ nhÃ ng'] },
+    ],
+  },
+  {
+    id: 'q3',
+    text: 'Báº¡n thÃ­ch kiá»ƒu sÃ¡ch nÃ o?',
+    options: [
+      { label: 'VÄƒn há»c', genre: 'VÄƒn há»c' as Genre, tags: [] },
+      { label: 'TÃ¢m lÃ½', genre: 'TÃ¢m lÃ½' as Genre, tags: [] },
+      { label: 'Kinh Ä‘iá»ƒn', genre: 'Kinh Ä‘iá»ƒn' as Genre, tags: [] },
+      { label: 'Äang thá»‹nh hÃ nh', tags: ['popular'] },
+    ],
+  },
+];
+
+function computeRecommendations(answers: (number | null)[]): { book: Book; reason: string; score: number }[] {
+  const allTags: string[] = [];
+  let preferredGenre: string | null = null;
+  let wantTrending = false;
+
+  answers.forEach((ansIdx, qIdx) => {
+    if (ansIdx === null) return;
+    const option = QUESTIONS[qIdx].options[ansIdx];
+    allTags.push(...option.tags);
+    if (option.genre) preferredGenre = option.genre;
+    if (option.tags.includes('popular')) wantTrending = true;
+  });
+
+  return BOOKS.map((book) => {
+    let score = 0;
+    const matchedTags: string[] = [];
+
+    allTags.forEach((tag) => {
+      if (book.moodTags.includes(tag)) {
+        score += 1;
+        if (!matchedTags.includes(tag)) matchedTags.push(tag);
+      }
+    });
+
+    if (preferredGenre && book.genres.includes(preferredGenre as Genre)) score += 1;
+    if (wantTrending && book.trending) score += 1;
+    score += book.popularity / 200;
+
+    let reason = '';
+    if (matchedTags.length > 0) {
+      const tagLabels = matchedTags.slice(0, 2).join(', ');
+      reason = `PhÃ¹ há»£p vá»›i tÃ¢m tráº¡ng ${tagLabels} cá»§a báº¡n.`;
+    } else if (preferredGenre && book.genres.includes(preferredGenre as Genre)) {
+      reason = `ÄÃ¢y lÃ  má»™t cuá»‘n ${preferredGenre} Ä‘Æ°á»£c yÃªu thÃ­ch.`;
+    } else {
+      reason = 'Cuá»‘n sÃ¡ch Ä‘Æ°á»£c cá»™ng Ä‘á»“ng Ä‘Ã¡nh giÃ¡ cao.';
+    }
+
+    return { book, reason, score };
+  })
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score || b.book.baseRating - a.book.baseRating)
+    .slice(0, 5);
+}
+
+export default function RecommendPage() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { getEntry, addToShelf, removeFromShelf } = useShelf();
+  const { openLogin } = useModal();
+
+  const q1Prefill = searchParams.get('q1') ?? '';
+
+  const [currentQ, setCurrentQ] = useState(0);
+  const [answers, setAnswers] = useState<(number | null)[]>([null, null, null]);
+  const [showResults, setShowResults] = useState(false);
+
+  useEffect(() => {
+    if (q1Prefill) {
+      const idx = QUESTIONS[0].options.findIndex((o) => o.label === q1Prefill);
+      if (idx >= 0) {
+        setAnswers((prev) => {
+          const next = [...prev];
+          next[0] = idx;
+          return next;
+        });
+      }
+    }
+  }, [q1Prefill]);
+
+  const currentAnswer = answers[currentQ];
+  const canProceed = currentAnswer !== null;
+
+  const handleSelect = (idx: number) => {
+    const next = [...answers];
+    next[currentQ] = idx;
+    setAnswers(next);
+  };
+
+  const handleNext = () => {
+    if (currentQ < 2) setCurrentQ(currentQ + 1);
+    else setShowResults(true);
+  };
+
+  const handleBack = () => {
+    if (currentQ > 0) setCurrentQ(currentQ - 1);
+  };
+
+  const handleReset = () => {
+    setAnswers([null, null, null]);
+    setCurrentQ(0);
+    setShowResults(false);
+  };
+
+  const handleBookmark = (bookId: string) => {
+    if (!user) {
+      openLogin(() => addToShelf(bookId, 'want'));
+      return;
+    }
+    const entry = getEntry(bookId);
+    if (entry) removeFromShelf(bookId);
+    else addToShelf(bookId, 'want');
+  };
+
+  const results = showResults ? computeRecommendations(answers) : [];
+
+  const answerLabels = answers
+    .map((a, i) => (a !== null ? QUESTIONS[i].options[a].label : null))
+    .filter(Boolean) as string[];
+
+  return (
+    <div className="min-h-screen bg-page flex flex-col">
+      <Header />
+      <main className="flex-1">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-14">
+          <div className="text-center mb-10">
+            <p className="text-muted text-xs font-bold tracking-widest uppercase mb-3">Gá»£i Ã½ riÃªng cho báº¡n</p>
+            <h1 className="text-4xl sm:text-5xl font-extrabold text-ink leading-tight tracking-tight">
+              Cuá»‘n sÃ¡ch tiáº¿p theo Ä‘ang chá» báº¡n.
+            </h1>
+            <p className="text-muted text-base mt-3 max-w-md mx-auto">
+              Cho Verity biáº¿t má»™t chÃºt vá» tÃ¢m tráº¡ng hiá»‡n táº¡i Ä‘á»ƒ nháº­n gá»£i Ã½ phÃ¹ há»£p hÆ¡n.
+            </p>
+          </div>
+
+          {!showResults ? (
+            <div className="bg-paper rounded-2xl shadow-md border border-soft/60 p-6 sm:p-8">
+              {/* Progress */}
+              <div className="flex items-center justify-between mb-6">
+                <p className="text-xs font-bold text-muted tracking-wider uppercase">
+                  CÃ¢u há»i {currentQ + 1}/3
+                </p>
+                <div className="flex gap-1.5" role="progressbar" aria-valuenow={currentQ + 1} aria-valuemin={1} aria-valuemax={3}>
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className={`h-1.5 rounded-full transition-all ${i <= currentQ ? 'bg-ink w-10' : 'bg-soft w-10'}`}
+                    />
+                  ))}
+                </div>
+              </div>
+
+              <h2 className="text-xl sm:text-2xl font-bold text-ink mb-6">{QUESTIONS[currentQ].text}</h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                {QUESTIONS[currentQ].options.map((opt, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleSelect(idx)}
+                    className={`px-5 py-4 rounded-xl border text-sm font-medium text-left transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink ${
+                      currentAnswer === idx
+                        ? 'bg-ink text-white border-ink'
+                        : 'border-soft text-ink hover:border-ink/40 hover:bg-soft/50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {!canProceed && (
+                <p className="text-muted text-sm mb-3">HÃ£y chá»n má»™t Ä‘Ã¡p Ã¡n Ä‘á»ƒ tiáº¿p tá»¥c</p>
+              )}
+
+              <div className="flex items-center justify-between">
+                {currentQ > 0 ? (
+                  <button
+                    onClick={handleBack}
+                    className="text-sm font-medium text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded px-1"
+                  >
+                    â† Quay láº¡i
+                  </button>
+                ) : <span />}
+                <button
+                  onClick={handleNext}
+                  disabled={!canProceed}
+                  className="bg-ink text-white text-sm font-semibold px-6 py-2.5 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {currentQ < 2 ? 'Tiáº¿p tá»¥c â†’' : 'Nháº­n gá»£i Ã½'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-8">
+              <div className="text-center">
+                <h2 className="text-2xl font-extrabold text-ink mb-3">Gá»£i Ã½ cho báº¡n hÃ´m nay</h2>
+                <div className="flex flex-wrap justify-center gap-2">
+                  {answerLabels.map((l) => (
+                    <span key={l} className="px-3 py-1.5 rounded-pill bg-soft text-ink text-xs font-medium">{l}</span>
+                  ))}
+                </div>
+              </div>
+
+              {results.length === 0 ? (
+                <p className="text-center text-muted">KhÃ´ng tÃ¬m tháº¥y sÃ¡ch phÃ¹ há»£p. Thá»­ láº¡i nhÃ©!</p>
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {results.map(({ book, reason }) => {
+                    const entry = getEntry(book.id);
+                    const quote = book.quotes[0];
+                    return (
+                      <div key={book.id} className="bg-paper rounded-2xl border border-soft/60 shadow-sm p-5 flex gap-5 items-start">
+                        <button
+                          onClick={() => navigate(`/sach/${book.id}`)}
+                          className="flex-shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded-lg"
+                        >
+                          <BookCover title={book.title} gradient={book.gradient} size="md" />
+                        </button>
+                        <div className="flex-1 min-w-0 flex flex-col gap-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <button
+                                onClick={() => navigate(`/sach/${book.id}`)}
+                                className="font-extrabold text-ink text-lg hover:underline text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink rounded"
+                              >
+                                {book.title}
+                              </button>
+                              <p className="text-muted text-sm">{book.author}</p>
+                            </div>
+                            <button
+                              onClick={() => handleBookmark(book.id)}
+                              aria-label={entry ? 'Bá» khá»i tá»§ sÃ¡ch' : 'LÆ°u vÃ o tá»§ sÃ¡ch'}
+                              className="flex-shrink-0 w-9 h-9 rounded-full border border-soft flex items-center justify-center hover:bg-soft transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+                            >
+                              {entry ? (
+                                <svg className="w-4 h-4 text-ink" viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" /></svg>
+                              ) : (
+                                <svg className="w-4 h-4 text-ink" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M5 3h14a1 1 0 0 1 1 1v17l-8-4-8 4V4a1 1 0 0 1 1-1z" /></svg>
+                              )}
+                            </button>
+                          </div>
+                          <StarRating value={book.baseRating} size="sm" />
+                          <div className="flex items-start gap-2 mt-1">
+                            <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full bg-muted mt-1.5" />
+                            <p className="text-muted text-sm italic">{reason}</p>
+                          </div>
+                          {quote && (
+                            <blockquote className="border-l-2 border-soft pl-3 text-muted text-sm leading-relaxed mt-1">
+                              "{quote}"
+                            </blockquote>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="text-center">
+                <button
+                  onClick={handleReset}
+                  className="border border-soft text-ink text-sm font-medium px-6 py-2.5 rounded-pill hover:bg-soft transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+                >
+                  LÃ m láº¡i kháº£o sÃ¡t
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\pages\ShelfPage.tsx ==========
+import React, { useState, useMemo, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import Header from '../components/Header';
+import Footer from '../components/Footer';
+import BookCover from '../components/BookCover';
+import { useAuth } from '../store/AuthContext';
+import { useShelf } from '../store/ShelfContext';
+import { useModal } from '../store/ModalContext';
+import { updateUser } from '../data/storage';
+import { BOOKS } from '../data/books';
+import { ShelfStatus } from '../data/types';
+
+type TabKey = ShelfStatus;
+const TABS: { key: TabKey; label: string }[] = [
+  { key: 'reading', label: 'Äang Ä‘á»c' },
+  { key: 'read', label: 'ÄÃ£ Ä‘á»c' },
+  { key: 'want', label: 'Muá»‘n Ä‘á»c' },
+];
+
+function getWeekRange(date: Date): [Date, Date] {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diffToMonday = (day === 0 ? -6 : 1 - day);
+  const monday = new Date(d);
+  monday.setDate(d.getDate() + diffToMonday);
+  monday.setHours(0, 0, 0, 0);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate() + 6);
+  sunday.setHours(23, 59, 59, 999);
+  return [monday, sunday];
+}
+
+function computeStreak(shelf: ReturnType<typeof useShelf>['shelf']): { count: number; dots: boolean[] } {
+  const now = new Date();
+  const dots: boolean[] = [];
+  let streak = 0;
+
+  for (let week = 7; week >= 0; week--) {
+    const target = new Date(now);
+    target.setDate(now.getDate() - week * 7);
+    const [mon, sun] = getWeekRange(target);
+
+    const active = shelf.some((e) => {
+      if (e.status !== 'reading' && e.status !== 'read') return false;
+      const added = new Date(e.addedAt);
+      const finished = e.finishedAt ? new Date(e.finishedAt) : null;
+      const inRange = (d: Date) => d >= mon && d <= sun;
+      return inRange(added) || (finished && inRange(finished));
+    });
+
+    dots.push(active);
+  }
+
+  const [currentMon] = getWeekRange(now);
+  for (let i = dots.length - 1; i >= 0; i--) {
+    const weekStart = new Date(now);
+    weekStart.setDate(now.getDate() - (dots.length - 1 - i) * 7);
+    const [wMon] = getWeekRange(weekStart);
+    if (wMon >= currentMon) continue;
+    if (dots[i]) streak++;
+    else break;
+  }
+
+  return { count: streak, dots };
+}
+
+export default function ShelfPage() {
+  const { user, refresh: refreshAuth } = useAuth();
+  const { shelf, changeStatus, removeFromShelf } = useShelf();
+  const { openLogin } = useModal();
+  const navigate = useNavigate();
+
+  const [activeTab, setActiveTab] = useState<TabKey>('reading');
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalInput, setGoalInput] = useState('');
+
+  const thisYear = new Date().getFullYear();
+
+  const tabBooks = useMemo(() => {
+    const ids = shelf.filter((e) => e.status === activeTab).map((e) => e.bookId);
+    return BOOKS.filter((b) => ids.includes(b.id));
+  }, [shelf, activeTab]);
+
+  const readThisYear = useMemo(() => {
+    return shelf.filter((e) => {
+      if (e.status !== 'read') return false;
+      if (!e.finishedAt) return false;
+      return new Date(e.finishedAt).getFullYear() === thisYear;
+    }).length;
+  }, [shelf, thisYear]);
+
+  const goal = user?.yearlyGoal ?? 12;
+  const pct = Math.min(100, Math.round((readThisYear / goal) * 100));
+  const streak = user ? computeStreak(shelf) : { count: 0, dots: Array(8).fill(false) };
+
+  const tabCounts: Record<TabKey, number> = useMemo(() => ({
+    reading: shelf.filter((e) => e.status === 'reading').length,
+    read: shelf.filter((e) => e.status === 'read').length,
+    want: shelf.filter((e) => e.status === 'want').length,
+  }), [shelf]);
+
+  const handleGoalSave = () => {
+    const val = parseInt(goalInput, 10);
+    if (!user || isNaN(val) || val < 1 || val > 365) return;
+    updateUser({ ...user, yearlyGoal: val });
+    refreshAuth();
+    setEditingGoal(false);
+  };
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-page flex flex-col">
+        <Header />
+        <main className="flex-1 flex items-center justify-center px-4">
+          <div className="text-center flex flex-col items-center gap-4">
+            <svg className="w-16 h-16 text-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.2}>
+              <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z" />
+            </svg>
+            <p className="text-ink font-semibold text-lg">ÄÄƒng nháº­p Ä‘á»ƒ xem tá»§ sÃ¡ch cá»§a báº¡n</p>
+            <button
+              onClick={() => openLogin()}
+              className="bg-ink text-white font-semibold px-6 py-2.5 rounded-pill hover:bg-ink/80 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink text-sm"
+            >
+              ÄÄƒng nháº­p
+            </button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  const initials = user.name.split(' ').slice(-2).map((w: string) => w[0]).join('').toUpperCase();
+  const joinedDate = new Date(user.joinedAt);
+  const joinedLabel = `ThÃ nh viÃªn tá»« thÃ¡ng ${joinedDate.getMonth() + 1}, ${joinedDate.getFullYear()}`;
+
+  return (
+    <div className="min-h-screen bg-page flex flex-col">
+      <Header />
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="bg-ink">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14 grid md:grid-cols-2 gap-10 items-center">
+            <div className="flex flex-col gap-4">
+              <p className="text-muted text-xs font-bold tracking-widest uppercase">KhÃ´ng gian cá»§a báº¡n</p>
+              <h1 className="text-4xl sm:text-5xl font-extrabold text-white leading-tight tracking-tight">
+                Tá»§ sÃ¡ch cÃ¡ nhÃ¢n
+              </h1>
+              <div className="flex items-center gap-3 mt-2">
+                <div className="w-12 h-12 rounded-full bg-white flex items-center justify-center">
+                  <span className="font-extrabold text-ink text-lg">{initials}</span>
+                </div>
+                <div>
+                  <p className="text-white font-bold">{user.name}</p>
+                  <p className="text-muted text-sm">{joinedLabel}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              {/* Reading challenge */}
+              <div className="bg-paper rounded-2xl p-6 shadow-md relative">
+                <p className="text-muted text-xs font-medium mb-1">Thá»­ thÃ¡ch Ä‘á»c {thisYear}</p>
+                <div className="flex items-end gap-1 mb-1">
+                  <span className="text-5xl font-extrabold text-ink">{readThisYear}</span>
+                  <span className="text-muted text-lg mb-1">/{goal} cuá»‘n</span>
+                </div>
+                <span className="absolute top-4 right-4 bg-soft text-ink text-xs font-bold px-3 py-1 rounded-pill">
+                  {pct}%
+                </span>
+                <div className="w-full h-2 bg-soft rounded-full overflow-hidden mt-3 mb-3">
+                  <div className="h-full bg-ink rounded-full transition-all duration-500" style={{ width: `${pct}%` }} />
+                </div>
+                {pct >= 100 ? (
+                  <p className="text-ink text-sm font-medium">Báº¡n Ä‘Ã£ hoÃ n thÃ nh thá»­ thÃ¡ch nÄƒm nay!</p>
+                ) : (
+                  <p className="text-muted text-sm">CÃ²n {goal - readThisYear} cuá»‘n ná»¯a Ä‘á»ƒ hoÃ n thÃ nh má»¥c tiÃªu.</p>
+                )}
+                {editingGoal ? (
+                  <div className="flex items-center gap-2 mt-3">
+                    <input
+                      type="number" min={1} max={365}
+                      value={goalInput}
+                      onChange={(e) => setGoalInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleGoalSave()}
+                      className="w-20 border border-soft rounded-lg px-2 py-1 text-sm text-ink focus:outline-none focus:border-ink"
+                      autoFocus
+                    />
+                    <button onClick={handleGoalSave} className="text-sm font-semibold text-ink hover:underline">LÆ°u</button>
+                    <button onClick={() => setEditingGoal(false)} className="text-sm text-muted hover:text-ink">Há»§y</button>
+                  </div>
+                ) : (
+                  <button
+                    onClick={() => { setGoalInput(String(goal)); setEditingGoal(true); }}
+                    className="text-xs text-muted hover:text-ink transition-colors mt-2 underline"
+                  >
+                    Äá»•i má»¥c tiÃªu
+                  </button>
+                )}
+              </div>
+
+              {/* Streak */}
+              <div className="bg-white/10 rounded-2xl p-5 border border-white/10">
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-white font-semibold text-sm">Chuá»—i theo tuáº§n</p>
+                  <span className="text-white font-extrabold">{streak.count} tuáº§n</span>
+                </div>
+                <div className="flex gap-2">
+                  {streak.dots.map((active, i) => {
+                    const isCurrentWeek = i === streak.dots.length - 1;
+                    return (
+                      <div
+                        key={i}
+                        className={`flex-1 h-2.5 rounded-full transition-all ${
+                          active ? 'bg-white' : isCurrentWeek ? 'bg-transparent border border-white/50' : 'bg-white/20'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+                <p className="text-muted text-xs mt-2">Äá»c Ã­t nháº¥t 1 cuá»‘n má»—i tuáº§n Ä‘á»ƒ giá»¯ chuá»—i.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Tabs */}
+        <div className="border-b border-soft/60 bg-page">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6">
+            <div className="flex" role="tablist">
+              {TABS.map((tab) => (
+                <button
+                  key={tab.key}
+                  role="tab"
+                  aria-selected={activeTab === tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`px-5 py-4 text-sm font-medium border-b-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink ${
+                    activeTab === tab.key ? 'border-ink text-ink font-bold' : 'border-transparent text-muted hover:text-ink'
+                  }`}
+                >
+                  {tab.label}{' '}
+                  <span className={`text-xs ml-1 ${activeTab === tab.key ? 'text-ink' : 'text-muted'}`}>
+                    ({tabCounts[tab.key]})
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Book grid */}
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-10">
+          {tabBooks.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 py-20 text-center">
+              <svg className="w-12 h-12 text-soft" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              <p className="text-ink font-semibold">ChÆ°a cÃ³ sÃ¡ch nÃ o á»Ÿ Ä‘Ã¢y</p>
+              <button
+                onClick={() => navigate('/kham-pha')}
+                className="mt-2 bg-ink text-white text-sm font-semibold px-6 py-2.5 rounded-pill hover:bg-ink/80 transition-colors"
+              >
+                KhÃ¡m phÃ¡ sÃ¡ch
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
+              {tabBooks.map((book) => (
+                <ShelfBookCard
+                  key={book.id}
+                  bookId={book.id}
+                  onChangeStatus={changeStatus}
+                  onRemove={removeFromShelf}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </main>
+      <Footer />
+    </div>
+  );
+}
+
+function ShelfBookCard({
+  bookId,
+  onChangeStatus,
+  onRemove,
+}: {
+  bookId: string;
+  onChangeStatus: (id: string, s: ShelfStatus) => void;
+  onRemove: (id: string) => void;
+}) {
+  const navigate = useNavigate();
+  const book = BOOKS.find((b) => b.id === bookId);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handler(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  if (!book) return null;
+
+  const STATUS_LABELS: Record<ShelfStatus, string> = {
+    read: 'ÄÃ£ Ä‘á»c',
+    reading: 'Äang Ä‘á»c',
+    want: 'Muá»‘n Ä‘á»c',
+  };
+
+  return (
+    <div className="relative flex flex-col">
+      <div className="relative">
+        <button
+          onClick={() => navigate(`/sach/${book.id}`)}
+          className="block w-full rounded-xl overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink"
+        >
+          <BookCover title={book.title} gradient={book.gradient} size="md" className="w-full !h-52" />
+        </button>
+        <div className="absolute top-2 right-2" ref={menuRef}>
+          <button
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-label="TÃ¹y chá»n"
+            aria-expanded={menuOpen}
+            className="w-8 h-8 rounded-full bg-white/90 flex items-center justify-center hover:bg-white transition-colors shadow focus-visible:outline focus-visible:outline-2 focus-visible:outline-ink text-ink font-bold text-sm"
+          >
+            â‹¯
+          </button>
+          {menuOpen && (
+            <div className="absolute right-0 top-9 w-44 bg-paper rounded-xl shadow-lg border border-soft/60 py-1 z-50">
+              <p className="px-3 py-1.5 text-xs text-muted font-semibold uppercase tracking-wide">Chuyá»ƒn sangâ€¦</p>
+              {(Object.entries(STATUS_LABELS) as [ShelfStatus, string][]).map(([s, label]) => (
+                <button
+                  key={s}
+                  onClick={() => { onChangeStatus(bookId, s); setMenuOpen(false); }}
+                  className="block w-full text-left px-4 py-2 text-sm text-ink hover:bg-soft transition-colors"
+                >
+                  {label}
+                </button>
+              ))}
+              <hr className="my-1 border-soft/60" />
+              <button
+                onClick={() => { onRemove(bookId); setMenuOpen(false); }}
+                className="block w-full text-left px-4 py-2 text-sm text-red-500 hover:bg-soft transition-colors"
+              >
+                XÃ³a khá»i tá»§ sÃ¡ch
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="mt-3">
+        <button
+          onClick={() => navigate(`/sach/${book.id}`)}
+          className="font-semibold text-ink text-sm leading-snug hover:underline line-clamp-2 text-left"
+        >
+          {book.title}
+        </button>
+        <p className="text-muted text-xs mt-0.5">{book.author}</p>
+      </div>
+    </div>
+  );
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\store\AuthContext.tsx ==========
+import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { User } from '../data/types';
+import {
+  getCurrentUser,
+  getUserByEmail,
+  createUser,
+  setSession,
+  clearSession,
+  loginWithDemo,
+  initializeDemoData,
+} from '../data/storage';
+
+interface AuthContextType {
+  user: User | null;
+  login: (email: string, password: string) => { ok: boolean; error?: string };
+  register: (name: string, email: string, password: string) => { ok: boolean; error?: string };
+  loginDemo: () => void;
+  logout: () => void;
+  refresh: () => void;
+}
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+
+  const refresh = useCallback(() => {
+    const u = getCurrentUser();
+    setUser(u ?? null);
+  }, []);
+
+  useEffect(() => {
+    initializeDemoData();
+    refresh();
+  }, [refresh]);
+
+  const login = useCallback(
+    (email: string, password: string): { ok: boolean; error?: string } => {
+      const found = getUserByEmail(email);
+      if (!found) return { ok: false, error: 'Sai email hoáº·c máº­t kháº©u.' };
+      if (found.password !== password) return { ok: false, error: 'Sai email hoáº·c máº­t kháº©u.' };
+      setSession(found.id);
+      setUser(found);
+      return { ok: true };
+    },
+    []
+  );
+
+  const register = useCallback(
+    (name: string, email: string, password: string): { ok: boolean; error?: string } => {
+      if (!name.trim()) return { ok: false, error: 'Vui lÃ²ng nháº­p tÃªn hiá»ƒn thá»‹.' };
+      if (!email.trim()) return { ok: false, error: 'Vui lÃ²ng nháº­p email.' };
+      if (password.length < 6) return { ok: false, error: 'Máº­t kháº©u pháº£i cÃ³ Ã­t nháº¥t 6 kÃ½ tá»±.' };
+      const existing = getUserByEmail(email);
+      if (existing) return { ok: false, error: 'Email nÃ y Ä‘Ã£ Ä‘Æ°á»£c dÃ¹ng.' };
+      const newUser = createUser({ name, email, password });
+      setSession(newUser.id);
+      setUser(newUser);
+      return { ok: true };
+    },
+    []
+  );
+
+  const loginDemoFn = useCallback(() => {
+    const u = loginWithDemo();
+    setUser(u);
+  }, []);
+
+  const logout = useCallback(() => {
+    clearSession();
+    setUser(null);
+  }, []);
+
+  return (
+    <AuthContext.Provider value={{ user, login, register, loginDemo: loginDemoFn, logout, refresh }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\store\ModalContext.tsx ==========
+import React, { createContext, useContext, useState, useCallback } from 'react';
+
+type ModalType = 'login' | 'register' | null;
+
+interface ModalContextType {
+  modal: ModalType;
+  pendingAction: (() => void) | null;
+  openLogin: (onSuccess?: () => void) => void;
+  openRegister: () => void;
+  closeModal: () => void;
+}
+
+const ModalContext = createContext<ModalContextType | null>(null);
+
+export function ModalProvider({ children }: { children: React.ReactNode }) {
+  const [modal, setModal] = useState<ModalType>(null);
+  const [pendingAction, setPendingAction] = useState<(() => void) | null>(null);
+
+  const openLogin = useCallback((onSuccess?: () => void) => {
+    setModal('login');
+    if (onSuccess) setPendingAction(() => onSuccess);
+  }, []);
+
+  const openRegister = useCallback(() => {
+    setModal('register');
+  }, []);
+
+  const closeModal = useCallback(() => {
+    setModal(null);
+    setPendingAction(null);
+  }, []);
+
+  return (
+    <ModalContext.Provider value={{ modal, pendingAction, openLogin, openRegister, closeModal }}>
+      {children}
+    </ModalContext.Provider>
+  );
+}
+
+export function useModal() {
+  const ctx = useContext(ModalContext);
+  if (!ctx) throw new Error('useModal must be used within ModalProvider');
+  return ctx;
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\store\ShelfContext.tsx ==========
+import React, { createContext, useContext, useCallback, useState, useEffect } from 'react';
+import { ShelfEntry, ShelfStatus } from '../data/types';
+import {
+  getUserShelf,
+  getShelfEntry,
+  saveShelfEntry,
+  removeShelfEntry,
+} from '../data/storage';
+import { useAuth } from './AuthContext';
+
+interface ShelfContextType {
+  shelf: ShelfEntry[];
+  getEntry: (bookId: string) => ShelfEntry | undefined;
+  addToShelf: (bookId: string, status: ShelfStatus) => void;
+  changeStatus: (bookId: string, status: ShelfStatus) => void;
+  removeFromShelf: (bookId: string) => void;
+  refresh: () => void;
+}
+
+const ShelfContext = createContext<ShelfContextType | null>(null);
+
+export function ShelfProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const [shelf, setShelf] = useState<ShelfEntry[]>([]);
+
+  const refresh = useCallback(() => {
+    if (user) {
+      setShelf(getUserShelf(user.id));
+    } else {
+      setShelf([]);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const getEntry = useCallback(
+    (bookId: string) => {
+      if (!user) return undefined;
+      return getShelfEntry(user.id, bookId);
+    },
+    [user]
+  );
+
+  const addToShelf = useCallback(
+    (bookId: string, status: ShelfStatus) => {
+      if (!user) return;
+      const entry: ShelfEntry = {
+        userId: user.id,
+        bookId,
+        status,
+        addedAt: new Date().toISOString(),
+        finishedAt: status === 'read' ? new Date().toISOString() : undefined,
+      };
+      saveShelfEntry(entry);
+      refresh();
+    },
+    [user, refresh]
+  );
+
+  const changeStatus = useCallback(
+    (bookId: string, status: ShelfStatus) => {
+      if (!user) return;
+      const existing = getShelfEntry(user.id, bookId);
+      const entry: ShelfEntry = {
+        userId: user.id,
+        bookId,
+        status,
+        addedAt: existing?.addedAt ?? new Date().toISOString(),
+        finishedAt:
+          status === 'read'
+            ? new Date().toISOString()
+            : status === 'reading'
+            ? undefined
+            : existing?.finishedAt,
+      };
+      saveShelfEntry(entry);
+      refresh();
+    },
+    [user, refresh]
+  );
+
+  const removeFromShelf = useCallback(
+    (bookId: string) => {
+      if (!user) return;
+      removeShelfEntry(user.id, bookId);
+      refresh();
+    },
+    [user, refresh]
+  );
+
+  return (
+    <ShelfContext.Provider value={{ shelf, getEntry, addToShelf, changeStatus, removeFromShelf, refresh }}>
+      {children}
+    </ShelfContext.Provider>
+  );
+}
+
+export function useShelf() {
+  const ctx = useContext(ShelfContext);
+  if (!ctx) throw new Error('useShelf must be used within ShelfProvider');
+  return ctx;
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\utils\search.ts ==========
+// Normalize Vietnamese text for accent-insensitive search
+export function normalize(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // strip diacritics
+    .replace(/Ä‘/g, 'd')
+    .replace(/Ä/g, 'd');
+}
+
+export function matchesQuery(haystack: string, needle: string): boolean {
+  if (!needle.trim()) return true;
+  return normalize(haystack).includes(normalize(needle.trim()));
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\App.tsx ==========
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { AuthProvider } from './store/AuthContext'
+import { ModalProvider } from './store/ModalContext'
+import { ShelfProvider } from './store/ShelfContext'
+import AuthModal from './components/AuthModal'
+import HomePage from './pages/HomePage'
+import ExplorePage from './pages/ExplorePage'
+import RecommendPage from './pages/RecommendPage'
+import ShelfPage from './pages/ShelfPage'
+import BookDetailPage from './pages/BookDetailPage'
+
+function AppInner() {
+  return (
+    <>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/kham-pha" element={<ExplorePage />} />
+        <Route path="/goi-y" element={<RecommendPage />} />
+        <Route path="/tu-sach" element={<ShelfPage />} />
+        <Route path="/sach/:id" element={<BookDetailPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      <AuthModal />
+    </>
+  )
+}
+
+function NotFound() {
+  return (
+    <div className="min-h-screen bg-page flex items-center justify-center">
+      <div className="text-center flex flex-col items-center gap-4">
+        <p className="text-6xl font-extrabold text-ink">404</p>
+        <p className="text-muted">Trang khÃ´ng tá»“n táº¡i.</p>
+        <a href="/" className="bg-ink text-white font-semibold px-6 py-2.5 rounded-pill hover:bg-ink/80 transition-colors text-sm">
+          Vá» trang chá»§
+        </a>
+      </div>
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <ModalProvider>
+          <ShelfProvider>
+            <AppInner />
+          </ShelfProvider>
+        </ModalProvider>
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\index.css ==========
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-ink: #111111;
+    --color-paper: #FFFFFF;
+    --color-soft: #F2F2F2;
+    --color-page: #F8F8F6;
+    --color-muted: #6B6B6B;
+  }
+
+  html {
+    font-family: 'Inter', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: #F8F8F6;
+    color: #111111;
+    min-height: 100vh;
+  }
+
+  /* Remove default button styles */
+  button {
+    font-family: inherit;
+  }
+
+  /* Smooth scrolling */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Focus visible styles */
+  :focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
+
+  /* Hide scrollbar for genre chips on mobile */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@layer utilities {
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+
+
+// ========== C:\Users\Sammy\Downloads\yass\src\main.tsx ==========
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import './index.css'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+
+
+
